@@ -1,143 +1,325 @@
-import { useState } from 'react';
-import { ShoppingCart, Tag, ZoomIn } from 'lucide-react';
-import ImageModal from './ImageModal';
-import { useCarrito } from '../context/CarritoContext';
+import { useState } from "react";
+import {
+  ShoppingCart,
+  Tag,
+  ZoomIn,
+  CheckCircle2,
+  AlertCircle,
+} from "lucide-react";
+
+import ImageModal from "./ImageModal";
+import { useCarrito } from "../context/CarritoContext";
+
+// =====================================================
+// FUNCIONES AUXILIARES
+// =====================================================
+
+const resolverRutaImagen = (imagen, nombre = "Producto") => {
+  if (!imagen) {
+    return `https://via.placeholder.com/400x450/F5F1EB/827970?text=${encodeURIComponent(nombre)}`;
+  }
+
+  if (/^(https?:\/\/|data:|blob:)/i.test(imagen)) {
+    return imagen;
+  }
+
+  const nombreArchivo = imagen.split("/").pop();
+
+  return `/assets/img/${nombreArchivo}`;
+};
+
+const formatearPrecio = (precio) => {
+  const valor = Number(precio);
+
+  return Number.isFinite(valor)
+    ? `S/${valor.toFixed(2)}`
+    : "S/0.00";
+};
+
+// =====================================================
+// COMPONENTE PRODUCT CARD
+// =====================================================
 
 const ProductCard = ({ producto }) => {
   const [modalAbierto, setModalAbierto] = useState(false);
+
   const { agregarAlCarrito } = useCarrito();
 
-  // Verificar las existencias del producto.
+  // =====================================================
+  // INFORMACIÓN DEL PRODUCTO
+  // =====================================================
+
+  const nombre = producto.nombre || "Producto sin nombre";
+  const categoria = producto.categoria || "General";
+
   const stockDisponible = Number(producto.stock ?? 0);
-  const sinStock = !Number.isFinite(stockDisponible) || stockDisponible <= 0;
-  const stockBajo = !sinStock && stockDisponible <= 5;
 
-  const calcularPrecioConDescuento = () => {
-    if (producto.oferta && producto.descuento) {
-      return producto.precio - (producto.precio * producto.descuento / 100);
+  const sinStock =
+    !Number.isFinite(stockDisponible) || stockDisponible <= 0;
+
+  const stockBajo =
+    !sinStock && stockDisponible <= 5;
+
+  const esOferta = Boolean(producto.oferta);
+  const descuento = Number(producto.descuento || 0);
+
+  const precioOriginal = Number(producto.precio || 0);
+
+  // Se conserva el cálculo de descuento existente.
+  const precioFinal =
+    esOferta && producto.descuento
+      ? precioOriginal -
+        (precioOriginal * descuento) / 100
+      : precioOriginal;
+
+  const rutaImagen = resolverRutaImagen(
+    producto.imagen,
+    nombre
+  );
+
+  // =====================================================
+  // ESTADO DE INVENTARIO
+  // =====================================================
+
+  const obtenerEstadoStock = () => {
+    if (sinStock) {
+      return {
+        texto: "Sin existencias",
+        icono: AlertCircle,
+        clase: "text-[#923E45]",
+        punto: "bg-[#923E45]",
+      };
     }
-    return producto.precio;
+
+    if (stockBajo) {
+      return {
+        texto: `Pocas unidades (${stockDisponible})`,
+        icono: AlertCircle,
+        clase: "text-[#906A2E]",
+        punto: "bg-[#B18A4E]",
+      };
+    }
+
+    return {
+      texto: `Stock: ${stockDisponible}`,
+      icono: CheckCircle2,
+      clase: "text-[#667B69]",
+      punto: "bg-[#7A987D]",
+    };
   };
 
-  const obtenerRutaImagen = () => {
-    if (!producto.imagen) return "https://via.placeholder.com/300x200?text=Sin+Imagen";
-    if (producto.imagen.startsWith("http://") || producto.imagen.startsWith("https://")) {
-      return producto.imagen;
-    }
-    const nombreArchivo = producto.imagen.split('/').pop();
-    return `/assets/img/${nombreArchivo}`;
-  };
+  const estadoStock = obtenerEstadoStock();
+  const IconoStock = estadoStock.icono;
 
-  const rutaImagen = obtenerRutaImagen();
+  // =====================================================
+  // AGREGAR AL CARRITO
+  // =====================================================
+
+  const handleAgregarCarrito = () => {
+    if (sinStock) return;
+
+    agregarAlCarrito(producto);
+  };
 
   return (
     <>
-      <div className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition-all duration-300 hover:-translate-y-2 flex flex-col h-full border border-slate-100 group">
-        {/* Contenedor de la imagen con click para ampliar */}
-        <div
-          onClick={() => setModalAbierto(true)}
-          className="relative w-full h-56 bg-slate-50 cursor-pointer overflow-hidden select-none"
-          title="Haz clic para ampliar la imagen"
-        >
-          <img 
-            src={rutaImagen} 
-            alt={producto.nombre}
-            className="w-full h-full object-contain p-4 transition-transform duration-300 group-hover:scale-105"
-            onError={(e) => {
-              e.target.src = `https://via.placeholder.com/300x200/808080/FFFFFF?text=${encodeURIComponent(producto.nombre || "Producto")}`;
-            }}
-          />
+      {/* =====================================================
+          TARJETA DEL PRODUCTO
+      ====================================================== */}
+      <article className="group relative flex h-full flex-col overflow-hidden rounded-[18px] border border-[#E8E0D7] bg-white shadow-[0_3px_12px_rgba(41,37,34,0.035)] transition-all duration-300 hover:-translate-y-1 hover:border-[#D5C7B8] hover:shadow-[0_12px_30px_rgba(41,37,34,0.09)]">
 
-          {/* Overlay sutil al hacer hover indicando que se puede ampliar */}
-          <div className="absolute inset-0 bg-slate-900/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/70 backdrop-blur-xs text-white text-xs font-medium shadow-lg transform translate-y-2 group-hover:translate-y-0 transition-transform">
-              <ZoomIn className="w-3.5 h-3.5" />
-              Ampliar imagen
-            </span>
-          </div>
+        {/* =====================================================
+            IMAGEN DEL PRODUCTO
+        ====================================================== */}
+        <div className="relative overflow-hidden bg-[#F3EEE7]">
 
-          {producto.oferta && (
-            <span className="absolute top-3 right-3 bg-gradient-to-r from-red-500 to-pink-500 text-white px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 shadow-lg z-10">
-              <Tag className="w-3 h-3" />
-              OFERTA
-            </span>
-          )}
-        </div>
-      
-        <div className="p-5 flex flex-col flex-grow">
-          <h3 className="text-lg font-semibold text-slate-800 mb-2 line-clamp-1">
-            {producto.nombre}
-          </h3>
-          
-          <div className="flex items-center justify-between mb-3">
-            <div>
-              <span className="text-slate-500 text-sm">{producto.categoria}</span>
+          <button
+            type="button"
+            onClick={() => setModalAbierto(true)}
+            aria-label={`Ampliar imagen de ${nombre}`}
+            title="Haz clic para ampliar la imagen"
+            className="relative block aspect-[4/4.5] w-full overflow-hidden text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#702D40]"
+          >
+
+            <img
+              src={rutaImagen}
+              alt={nombre}
+              draggable="false"
+              loading="lazy"
+              className="h-full w-full object-contain p-4 transition-transform duration-500 ease-out group-hover:scale-105 sm:p-5"
+              onError={(e) => {
+                e.currentTarget.onerror = null;
+
+                e.currentTarget.src =
+                  "https://via.placeholder.com/400x450/F5F1EB/827970?text=Fashion+Store";
+              }}
+            />
+
+            {/* Indicador para ampliar */}
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#292522]/0 opacity-0 transition-all duration-300 group-hover:bg-[#292522]/[0.08] group-hover:opacity-100">
+
+              <span className="inline-flex translate-y-2 items-center gap-2 rounded-full border border-white/40 bg-[#292522]/75 px-3 py-2 text-[10px] font-medium text-white opacity-0 shadow-lg backdrop-blur-sm transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+                <ZoomIn size={14} />
+                Ampliar imagen
+              </span>
+
             </div>
 
-            {/* Mensajes de disponibilidad del inventario */}
-            <span className={`text-sm font-semibold ${
-              sinStock
-                ? "text-red-600"
-                : stockBajo
-                  ? "text-amber-600"
-                  : "text-slate-400"
-            }`}>
-              {sinStock
-                ? "Sin existencias"
-                : stockBajo
-                  ? `¡Pocas unidades! (${stockDisponible})`
-                  : `Stock: ${stockDisponible}`}
-            </span>
-          </div>
-          
-          <div className="flex items-center justify-between mt-auto">
-            <div>
-              {producto.oferta ? (
-                <div>
-                  <span className="text-slate-400 line-through text-sm">
-                    S/{producto.precio}
-                  </span>
-                  <span className="text-purple-600 font-bold text-xl ml-2">
-                    S/{calcularPrecioConDescuento().toFixed(2)}
-                  </span>
-                  {producto.descuento && (
-                    <span className="block text-xs text-green-600 font-semibold">
-                      -{producto.descuento}%
-                    </span>
-                  )}
-                </div>
-              ) : (
-                <span className="text-slate-800 font-bold text-xl">
-                  S/{producto.precio}
+          </button>
+
+          {/* Insignia de oferta */}
+          {esOferta && (
+            <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-[#702D40] px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.1em] text-white shadow-sm">
+
+              <Tag size={11} />
+
+              Oferta
+
+              {descuento > 0 && (
+                <span className="ml-0.5 border-l border-white/30 pl-1.5">
+                  -{descuento}%
                 </span>
               )}
-            </div>
 
-            <button 
-              onClick={() => agregarAlCarrito(producto)}
-              disabled={sinStock}
-              className="inline-flex items-center gap-2 bg-purple-600 text-white px-4 py-2 rounded-xl hover:bg-purple-700 transition-all duration-300 hover:scale-105 text-sm font-medium cursor-pointer disabled:bg-gray-400 disabled:cursor-not-allowed disabled:hover:scale-100"
-            >
-              <ShoppingCart className="w-4 h-4" />
-              {sinStock ? "Sin stock" : "Agregar"}
-            </button>
-          </div>
+            </span>
+          )}
+
         </div>
-      </div>
 
-      {/* Modal para visualizar la imagen en pantalla completa */}
+        {/* =====================================================
+            INFORMACIÓN DEL PRODUCTO
+        ====================================================== */}
+        <div className="flex flex-1 flex-col p-3.5 sm:p-4">
+
+          {/* Categoría e inventario */}
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+
+            <span className="text-[9px] font-semibold uppercase tracking-[0.15em] text-[#9A9087]">
+              {categoria}
+            </span>
+
+            <span
+              className={`inline-flex items-center gap-1 text-[9px] font-medium ${estadoStock.clase}`}
+              title={estadoStock.texto}
+            >
+              <span
+                className={`h-1.5 w-1.5 shrink-0 rounded-full ${estadoStock.punto}`}
+              />
+
+              {sinStock
+                ? "Agotado"
+                : stockBajo
+                  ? `Pocas unidades`
+                  : "Disponible"}
+            </span>
+
+          </div>
+
+          {/* Nombre */}
+          <h3
+            title={nombre}
+            className="min-h-[40px] line-clamp-2 text-sm font-semibold leading-5 text-[#292522] transition-colors group-hover:text-[#702D40] sm:text-[14px]"
+          >
+            {nombre}
+          </h3>
+
+          {/* Cantidad de stock */}
+          {!sinStock && (
+            <p className="mt-1 text-[10px] text-[#9A9087]">
+              {stockBajo
+                ? `Quedan ${stockDisponible} unidades`
+                : `Stock disponible: ${stockDisponible}`}
+            </p>
+          )}
+
+          {/* =====================================================
+              PRECIO
+          ====================================================== */}
+          <div className="mt-4 flex min-h-[55px] items-end justify-between gap-2">
+
+            {esOferta ? (
+              <div className="min-w-0">
+
+                <p className="text-[10px] text-[#A49A90] line-through">
+                  {formatearPrecio(precioOriginal)}
+                </p>
+
+                <p className="mt-0.5 text-lg font-bold tracking-tight text-[#702D40] sm:text-xl">
+                  {formatearPrecio(precioFinal)}
+                </p>
+
+                {descuento > 0 && (
+                  <p className="mt-0.5 text-[9px] font-semibold text-[#667B69]">
+                    Ahorras {descuento}% en esta prenda
+                  </p>
+                )}
+
+              </div>
+            ) : (
+              <div>
+                <p className="text-[9px] font-medium uppercase tracking-[0.1em] text-[#9A9087]">
+                  Precio
+                </p>
+
+                <p className="mt-0.5 text-lg font-bold tracking-tight text-[#292522] sm:text-xl">
+                  {formatearPrecio(precioOriginal)}
+                </p>
+              </div>
+            )}
+
+          </div>
+
+          {/* =====================================================
+              BOTÓN DE COMPRA
+          ====================================================== */}
+          <button
+            type="button"
+            onClick={handleAgregarCarrito}
+            disabled={sinStock}
+            aria-label={
+              sinStock
+                ? `${nombre} no tiene existencias`
+                : `Agregar ${nombre} al carrito`
+            }
+            className="mt-4 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-full bg-[#702D40] px-3 py-2.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-white transition-all duration-300 hover:bg-[#592232] hover:shadow-md hover:shadow-[#702D40]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#702D40] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-[#D7D0C9] disabled:text-[#827970] disabled:shadow-none"
+          >
+
+            {sinStock ? (
+              <>
+                <AlertCircle size={14} />
+                Sin stock
+              </>
+            ) : (
+              <>
+                <ShoppingCart size={14} />
+                Agregar
+              </>
+            )}
+
+          </button>
+
+        </div>
+
+      </article>
+
+      {/* =====================================================
+          MODAL DE IMAGEN AMPLIADA
+      ====================================================== */}
       <ImageModal
         isOpen={modalAbierto}
         onClose={() => setModalAbierto(false)}
         imagen={rutaImagen}
-        nombre={producto.nombre}
-        categoria={producto.categoria}
-        precio={producto.precio}
-        descuento={producto.descuento}
-        oferta={producto.oferta}
+        nombre={nombre}
+        categoria={categoria}
+        precio={precioOriginal}
+        descuento={descuento}
+        oferta={esOferta}
       />
+
     </>
   );
 };
 
 export default ProductCard;
+
+
