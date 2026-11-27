@@ -44,7 +44,7 @@
       "precio": 60,
       "imagen": "assets/img/ternoHombre.jpg",
       "categoria": "Hombre",
-      "stock": 5,
+      "stock": 4,
       "oferta": false
     },
     {
@@ -260,6 +260,16 @@
       "esInvitado": false,
       "fechaRegistro": "2026-11-19T13:06:50.851Z",
       "id": "RgZbS2rnfGc"
+    },
+    {
+      "nombre": "Juan",
+      "apellido": "Garcia",
+      "email": "juan@gmail.com",
+      "telefono": "",
+      "direccion": "",
+      "fechaRegistro": "2026-11-27T22:02:45.236Z",
+      "esInvitado": true,
+      "id": "3XKgQI03kk8"
     }
   ],
   "ventas": [
@@ -543,6 +553,29 @@
       "total": 47,
       "estado": "Pendiente",
       "id": "a-jpJf3mdN0"
+    },
+    {
+      "fecha": "2026-11-27T22:02:45.263Z",
+      "clienteId": "3XKgQI03kk8",
+      "items": [
+        {
+          "productoId": "2",
+          "nombre": "Casaca impermeable",
+          "cantidad": 1,
+          "precioUnitario": 35,
+          "subtotal": 35
+        },
+        {
+          "productoId": "5",
+          "nombre": "Terno formal",
+          "cantidad": 1,
+          "precioUnitario": 60,
+          "subtotal": 60
+        }
+      ],
+      "total": 95,
+      "estado": "Pendiente",
+      "id": "6lNJJvNETTg"
     }
   ],
   "publicidad": [
