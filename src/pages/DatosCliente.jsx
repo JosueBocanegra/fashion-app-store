@@ -1,28 +1,42 @@
+
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+
 import {
-  User,
+  UserRound,
   Mail,
   Phone,
   MapPin,
-  CheckCircle,
+  CheckCircle2,
   ArrowRight,
+  ArrowLeft,
   Download,
   FileText,
   ShoppingBag,
   ShieldCheck,
   LoaderCircle,
   Clock,
+  PackageCheck,
+  ShoppingCart,
+  PencilLine,
 } from "lucide-react";
 
 import { useCarrito } from "../context/CarritoContext";
 import { useAuthCliente } from "../context/AuthClienteContext";
+
 import { registrarVenta } from "../services/ventasService";
 import { descargarBoletaPDF } from "../services/boletaService";
 
-// Claves para conservar temporalmente los datos del proceso de compra.
+// =====================================================
+// CLAVES DE ALMACENAMIENTO
+// =====================================================
+
 const CLAVE_STORAGE = "datosCliente";
 const CLAVE_COMPRA_FINALIZADA = "compraFinalizada";
+
+// =====================================================
+// DATOS INICIALES
+// =====================================================
 
 const datosVacios = {
   nombre: "",
@@ -32,35 +46,53 @@ const datosVacios = {
   direccion: "",
 };
 
-// Recuperar datos del formulario si el cliente vuelve a esta pantalla.
+// =====================================================
+// RECUPERAR DATOS DEL FORMULARIO
+// =====================================================
+
 const obtenerDatosGuardados = () => {
   try {
     const datos = sessionStorage.getItem(CLAVE_STORAGE);
+
     return datos ? JSON.parse(datos) : null;
   } catch {
     return null;
   }
 };
 
-// Recuperar el comprobante de la última compra de esta sesión.
+// =====================================================
+// RECUPERAR COMPRA FINALIZADA
+// =====================================================
+
 const obtenerCompraFinalizada = () => {
   try {
     const carritoGuardado = JSON.parse(
       localStorage.getItem("carrito") || "[]"
     );
 
-    // Si existe un carrito nuevo, se descarta el comprobante anterior.
-    if (Array.isArray(carritoGuardado) && carritoGuardado.length > 0) {
+    // Si existe un carrito nuevo, descartar
+    // el comprobante de la compra anterior.
+    if (
+      Array.isArray(carritoGuardado) &&
+      carritoGuardado.length > 0
+    ) {
       sessionStorage.removeItem(CLAVE_COMPRA_FINALIZADA);
       return null;
     }
 
-    const compra = sessionStorage.getItem(CLAVE_COMPRA_FINALIZADA);
+    const compra = sessionStorage.getItem(
+      CLAVE_COMPRA_FINALIZADA
+    );
+
     return compra ? JSON.parse(compra) : null;
   } catch {
     return null;
   }
 };
+
+// =====================================================
+// COMPONENTE PRINCIPAL
+// =====================================================
 
 const DatosCliente = () => {
   const {
@@ -75,6 +107,10 @@ const DatosCliente = () => {
   } = useCarrito();
 
   const esClienteAutenticado = Boolean(cliente?.id);
+
+  // =====================================================
+  // ESTADOS
+  // =====================================================
 
   const [formData, setFormData] = useState(() => ({
     ...datosVacios,
@@ -92,7 +128,10 @@ const DatosCliente = () => {
     obtenerCompraFinalizada
   );
 
-  // Cargar datos del cliente invitado o utilizar la sesión existente.
+  // =====================================================
+  // CARGAR DATOS DEL CLIENTE
+  // =====================================================
+
   useEffect(() => {
     if (esClienteAutenticado) {
       sessionStorage.removeItem(CLAVE_STORAGE);
@@ -120,30 +159,32 @@ const DatosCliente = () => {
     }
   }, [cliente]);
 
-  // ----------------------------------------
-  // VALIDACIÓN DEL FORMULARIO
-  // ----------------------------------------
+  // =====================================================
+  // VALIDACIONES
+  // =====================================================
 
   const validarCampo = (nombreCampo, valor) => {
+    const valorActual = valor || "";
+
     switch (nombreCampo) {
       case "nombre":
       case "apellido": {
         const etiqueta =
           nombreCampo === "nombre" ? "El nombre" : "El apellido";
 
-        if (!valor.trim()) {
+        if (!valorActual.trim()) {
           return `${etiqueta} es obligatorio`;
         }
 
-        if (valor.trim().length < 2) {
+        if (valorActual.trim().length < 2) {
           return "Debe tener al menos 2 caracteres";
         }
 
-        if (valor.trim().length > 50) {
+        if (valorActual.trim().length > 50) {
           return "Máximo 50 caracteres";
         }
 
-        if (!/^[A-Za-zÁÉÍÓÚáéíóúÑñ\s]+$/.test(valor)) {
+        if (!/^[A-Za-zÁÉÍÓÚáéíóúÑñ\s]+$/.test(valorActual)) {
           return "Solo se permiten letras";
         }
 
@@ -151,33 +192,37 @@ const DatosCliente = () => {
       }
 
       case "email":
-        if (!valor.trim()) {
+        if (!valorActual.trim()) {
           return "El correo es obligatorio";
         }
 
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valor)) {
-          return "Formato inválido (ej. usuario@dominio.com)";
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valorActual)) {
+          return "Ingresa un correo electrónico válido";
         }
 
         return "";
 
       case "telefono":
-        if (!valor.trim()) return "";
+        if (!valorActual.trim()) {
+          return "";
+        }
 
-        if (!/^9\d{8}$/.test(valor)) {
+        if (!/^9\d{8}$/.test(valorActual)) {
           return "Debe tener 9 dígitos y empezar con 9";
         }
 
         return "";
 
       case "direccion":
-        if (!valor.trim()) return "";
+        if (!valorActual.trim()) {
+          return "";
+        }
 
-        if (valor.trim().length < 5) {
+        if (valorActual.trim().length < 5) {
           return "Debe tener al menos 5 caracteres";
         }
 
-        if (valor.trim().length > 100) {
+        if (valorActual.trim().length > 100) {
           return "Máximo 100 caracteres";
         }
 
@@ -204,9 +249,9 @@ const DatosCliente = () => {
     return Object.keys(nuevosErrores).length === 0;
   };
 
-  // ----------------------------------------
-  // MANEJO DEL FORMULARIO
-  // ----------------------------------------
+  // =====================================================
+  // MANEJO DE CAMPOS
+  // =====================================================
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -258,8 +303,10 @@ const DatosCliente = () => {
     }));
   };
 
-  // Confirmar únicamente los datos personales.
-  // Todavía no se registra una venta ni se genera el PDF.
+  // =====================================================
+  // CONFIRMAR DATOS DEL CLIENTE INVITADO
+  // =====================================================
+
   const handleConfirmarDatos = (e) => {
     e.preventDefault();
 
@@ -293,6 +340,10 @@ const DatosCliente = () => {
     setErrorCompra("");
   };
 
+  // =====================================================
+  // LIMPIAR FORMULARIO
+  // =====================================================
+
   const limpiarFormulario = () => {
     sessionStorage.removeItem(CLAVE_STORAGE);
 
@@ -303,9 +354,9 @@ const DatosCliente = () => {
     setErrorCompra("");
   };
 
-  // ----------------------------------------
-  // REGISTRO DE LA COMPRA
-  // ----------------------------------------
+  // =====================================================
+  // REGISTRAR COMPRA
+  // =====================================================
 
   const handleConfirmarCompra = async () => {
     if (guardando || compraFinalizada) {
@@ -336,13 +387,17 @@ const DatosCliente = () => {
       }));
 
       if (Object.values(erroresContacto).some(Boolean)) {
-        setErrorCompra("Revisa los datos de contacto antes de continuar.");
+        setErrorCompra(
+          "Revisa los datos de contacto antes de continuar."
+        );
         return;
       }
     }
 
     if (!esClienteAutenticado && !datosConfirmados) {
-      setErrorCompra("Primero debes confirmar tus datos personales.");
+      setErrorCompra(
+        "Primero debes confirmar tus datos personales."
+      );
       return;
     }
 
@@ -361,7 +416,8 @@ const DatosCliente = () => {
       : { ...formData };
 
     try {
-      // Actualizar los datos de contacto de la cuenta, en caso el cliente modificó algún campo.
+      // Actualizar los datos de contacto de la cuenta
+      // cuando el cliente haya realizado cambios.
       let clienteParaVenta = esClienteAutenticado ? cliente : null;
 
       if (esClienteAutenticado) {
@@ -380,11 +436,13 @@ const DatosCliente = () => {
           contactoAnterior.direccion !== contactoNuevo.direccion;
 
         if (contactoModificado) {
-          clienteParaVenta = await actualizarDatosContacto(contactoNuevo);
+          clienteParaVenta = await actualizarDatosContacto(
+            contactoNuevo
+          );
         }
       }
 
-      // Registrar la venta en json-server.
+      // Registrar la venta en JSON Server.
       const venta = await registrarVenta({
         cliente: clienteParaVenta,
         datosCliente: datosClienteCompra,
@@ -398,7 +456,7 @@ const DatosCliente = () => {
         );
       }
 
-      // Preparar los productos que utilizará el PDF.
+      // Preparar los productos para el comprobante PDF.
       const productosBoleta = (
         venta.items?.length ? venta.items : carrito
       ).map((item) => ({
@@ -415,7 +473,7 @@ const DatosCliente = () => {
         ),
       }));
 
-      // Conservar los datos de la compra confirmada.
+      // Guardar los datos de la compra confirmada.
       const compra = {
         venta,
         datosCliente: datosClienteCompra,
@@ -429,7 +487,7 @@ const DatosCliente = () => {
 
       setCompraFinalizada(compra);
 
-      // Limpiar datos temporales del formulario.
+      // Limpiar los datos temporales del formulario.
       sessionStorage.removeItem(CLAVE_STORAGE);
 
       // Vaciar el carrito únicamente después del registro exitoso.
@@ -444,9 +502,9 @@ const DatosCliente = () => {
     }
   };
 
-  // ----------------------------------------
-  // DESCARGAR PDF
-  // ----------------------------------------
+  // =====================================================
+  // DESCARGAR COMPROBANTE PDF
+  // =====================================================
 
   const handleDescargarBoleta = () => {
     if (!compraFinalizada?.venta) {
@@ -466,21 +524,34 @@ const DatosCliente = () => {
     );
   };
 
-  // ----------------------------------------
-  // PRESENTACIÓN
-  // ----------------------------------------
+  // =====================================================
+  // ESTILOS DE CAMPOS
+  // =====================================================
 
   const obtenerClaseInput = (campo) => {
+    const claseBase =
+      "border bg-[#FBF9F6] text-[#292522] placeholder:text-[#AAA198] focus:outline-none focus:ring-2 transition-all duration-200";
+
     if (!tocados[campo]) {
-      return "border-slate-200";
+      return `${claseBase} border-[#E6DED4] focus:border-[#702D40] focus:ring-[#702D40]/10`;
     }
 
     if (errores[campo]) {
-      return "border-red-400 focus:ring-red-500";
+      return `${claseBase} border-rose-400 focus:border-rose-500 focus:ring-rose-500/10`;
     }
 
-    return "border-green-500 focus:ring-green-500";
+    return `${claseBase} border-emerald-500 focus:border-emerald-600 focus:ring-emerald-500/10`;
   };
+
+  const claseLabel =
+    "mb-2 block text-[10px] font-semibold uppercase tracking-[0.1em] text-[#514840]";
+
+  const claseInput =
+    "w-full rounded-xl py-3 pl-10 pr-4 text-xs";
+
+  // =====================================================
+  // DATOS CALCULADOS
+  // =====================================================
 
   const hayCamposVacios = [
     "nombre",
@@ -490,10 +561,11 @@ const DatosCliente = () => {
 
   const esBotonDeshabilitado =
     hayCamposVacios ||
-    Object.values(errores).some((error) => error);
+    Object.values(errores).some(Boolean);
 
   const cantidadArticulos = carrito.reduce(
-    (total, item) => total + Number(item.cantidad || 0),
+    (total, item) =>
+      total + Number(item.cantidad || 0),
     0
   );
 
@@ -501,7 +573,7 @@ const DatosCliente = () => {
     {
       name: "nombre",
       label: "Nombre",
-      icono: User,
+      icono: UserRound,
       tipo: "text",
       placeholder: "Tu nombre",
       max: 50,
@@ -509,14 +581,14 @@ const DatosCliente = () => {
     {
       name: "apellido",
       label: "Apellido",
-      icono: User,
+      icono: UserRound,
       tipo: "text",
       placeholder: "Tu apellido",
       max: 50,
     },
     {
       name: "email",
-      label: "Correo",
+      label: "Correo electrónico",
       icono: Mail,
       tipo: "email",
       placeholder: "usuario@dominio.com",
@@ -535,263 +607,522 @@ const DatosCliente = () => {
       label: "Dirección",
       icono: MapPin,
       tipo: "text",
-      placeholder: "Av. Principal 123, Chiclayo",
+      placeholder: "Tu dirección",
       max: 100,
     },
   ];
 
-  // Si todavía no hay compra registrada y el carrito está vacío.
+  // =====================================================
+  // CARRITO VACÍO
+  // =====================================================
+
   if (!carrito.length && !compraFinalizada) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center px-4">
-        <div className="text-center">
-          <div className="flex justify-center mb-6">
-            <div className="bg-purple-100 p-6 rounded-full">
-              <ShoppingBag className="w-16 h-16 text-purple-600" />
-            </div>
+      <main className="flex min-h-[70vh] items-center justify-center bg-[#F5F1EB] px-4 py-12">
+
+        <section className="w-full max-w-md rounded-[24px] border border-[#E6DED4] bg-white p-8 text-center shadow-[0_5px_24px_rgba(41,37,34,0.045)] sm:p-10">
+
+          <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-2xl bg-[#702D40]/10 text-[#702D40]">
+            <ShoppingBag size={36} strokeWidth={1.5} />
           </div>
 
-          <h1 className="text-3xl font-bold text-slate-800 mb-3">
+          <p className="mb-2 text-[9px] font-semibold uppercase tracking-[0.2em] text-[#702D40]">
+            Fashion Store
+          </p>
+
+          <h1 className="font-serif text-2xl font-medium text-[#292522] sm:text-3xl">
             Tu carrito está vacío
           </h1>
 
-          <p className="text-slate-500 mb-6">
-            Agrega productos para comenzar tu compra.
+          <p className="mt-3 text-xs leading-6 text-[#827970] sm:text-sm">
+            Agrega productos a tu carrito para comenzar
+            el proceso de compra.
           </p>
 
           <Link
             to="/productos"
-            className="inline-flex items-center gap-2 bg-purple-600 text-white px-6 py-3 rounded-xl hover:bg-purple-700 transition-all font-medium"
+            className="mt-7 inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#702D40] px-6 py-3 text-[10px] font-bold uppercase tracking-[0.1em] text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#592232] hover:shadow-md"
           >
-            <ArrowRight className="w-5 h-5" />
-            Ver productos
+            <ArrowLeft size={15} />
+
+            Explorar productos
           </Link>
-        </div>
-      </div>
+
+        </section>
+
+      </main>
     );
   }
 
-  return (
-    <div className="container mx-auto px-4 py-12">
-      <div className="max-w-2xl mx-auto">
+  // =====================================================
+  // COMPRA FINALIZADA
+  // =====================================================
 
-        {/* ENCABEZADO */}
-        <div className="text-center mb-10">
-          <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
-            {compraFinalizada
-              ? "Compra realizada"
-              : "Datos del Cliente"}
-          </h1>
+  if (compraFinalizada) {
+    const { venta, datosCliente, productos } = compraFinalizada;
 
-          <p className="text-slate-500 mt-2">
-            {compraFinalizada
-              ? "Tu pedido ha sido registrado correctamente."
-              : "Completa tus datos para finalizar la compra"}
-          </p>
+    return (
+      <main className="min-h-[70vh] bg-[#F5F1EB] px-4 py-10 text-[#292522] sm:px-6 sm:py-14">
 
-          <div className="w-20 h-1 bg-gradient-to-r from-purple-600 to-pink-600 mx-auto mt-4 rounded-full"></div>
-        </div>
+        <div className="mx-auto max-w-3xl">
 
-        <div className="bg-white rounded-2xl shadow-xl p-6 md:p-8 border border-slate-100">
+          {/* ENCABEZADO */}
 
-          {/* ================================== */}
-          {/* 1. COMPRA FINALIZADA */}
-          {/* ================================== */}
+          <section className="mb-8 text-center">
 
-          {compraFinalizada && (
-            <div>
-              <div className="bg-green-50 border border-green-200 text-green-700 p-5 rounded-xl mb-6">
-                <div className="flex items-center gap-2 font-semibold text-lg">
-                  <CheckCircle className="w-6 h-6" />
-                  ¡Compra registrada correctamente!
+            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
+              <CheckCircle2 size={34} strokeWidth={1.6} />
+            </div>
+
+            <p className="mb-2 text-[9px] font-semibold uppercase tracking-[0.2em] text-[#702D40]">
+              Fashion Store · Compra completada
+            </p>
+
+            <h1 className="font-serif text-3xl font-medium tracking-tight text-[#292522] sm:text-4xl">
+              ¡Gracias por tu compra!
+            </h1>
+
+            <p className="mx-auto mt-3 max-w-xl text-xs leading-6 text-[#827970] sm:text-sm">
+              Tu pedido ha sido registrado correctamente.
+              Puedes consultar los detalles y descargar
+              tu comprobante de compra.
+            </p>
+
+          </section>
+
+          {/* RESUMEN DE LA COMPRA */}
+
+          <section className="overflow-hidden rounded-[22px] border border-[#E6DED4] bg-white shadow-[0_5px_24px_rgba(41,37,34,0.045)]">
+
+            <div className="border-b border-[#EEE8E0] bg-[#FCFAF7] p-5 sm:p-7">
+
+              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+
+                <div>
+
+                  <p className="mb-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-[#702D40]">
+                    Confirmación de compra
+                  </p>
+
+                  <h2 className="font-serif text-2xl font-medium text-[#292522]">
+                    Pedido #{venta.id}
+                  </h2>
+
+                  <p className="mt-2 text-[10px] text-[#827970]">
+                    {new Date(venta.fecha).toLocaleString("es-PE")}
+                  </p>
+
                 </div>
 
-                <p className="text-sm mt-2">
-                  Tu pedido ha sido guardado. Ya puedes descargar
-                  el comprobante de tu compra.
-                </p>
+                <span className="inline-flex w-fit items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-2 text-[9px] font-bold uppercase tracking-[0.08em] text-amber-800">
+
+                  <Clock size={13} />
+
+                  {venta.estado || "Pendiente"}
+
+                </span>
+
               </div>
 
-              <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200/80 mb-6">
+            </div>
 
-                <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-200">
-                  <div className="flex items-center gap-2 font-bold text-slate-800 text-lg">
-                    <FileText className="w-5 h-5 text-purple-600" />
-                    Resumen de Compra
+            <div className="space-y-7 p-5 sm:p-7">
+
+              {/* DATOS DEL CLIENTE */}
+
+              <section>
+
+                <div className="mb-4 flex items-center gap-3">
+
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#702D40]/10 text-[#702D40]">
+                    <UserRound size={17} />
                   </div>
 
-                  <span className="text-xs bg-purple-100 text-purple-700 font-semibold px-2.5 py-1 rounded-full">
-                    {compraFinalizada.productos.length} artículos
-                  </span>
+                  <div>
+                    <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-[#9A9087]">
+                      Información personal
+                    </p>
+
+                    <h3 className="font-serif text-lg font-medium text-[#292522]">
+                      Datos del cliente
+                    </h3>
+                  </div>
+
                 </div>
 
-                {/* Identificación de la venta */}
-                <div className="space-y-2 mb-5 text-sm">
-                  <div className="flex justify-between gap-3">
-                    <span className="text-slate-500">
-                      Número de pedido
-                    </span>
-                    <span className="font-semibold text-slate-800">
-                      #{compraFinalizada.venta.id}
-                    </span>
+                <div className="grid gap-4 rounded-xl border border-[#E6DED4] bg-[#FBF9F6] p-4 sm:grid-cols-2 sm:p-5">
+
+                  <div>
+                    <p className="mb-1 text-[9px] font-semibold uppercase tracking-[0.1em] text-[#9A9087]">
+                      Nombre completo
+                    </p>
+
+                    <p className="break-words text-xs font-semibold text-[#514840]">
+                      {datosCliente.nombre} {datosCliente.apellido}
+                    </p>
                   </div>
 
-                  <div className="flex justify-between gap-3">
-                    <span className="text-slate-500">Fecha</span>
-                    <span className="font-medium text-slate-700 text-right">
-                      {new Date(
-                        compraFinalizada.venta.fecha
-                      ).toLocaleString("es-PE")}
-                    </span>
+                  <div>
+                    <p className="mb-1 text-[9px] font-semibold uppercase tracking-[0.1em] text-[#9A9087]">
+                      Correo electrónico
+                    </p>
+
+                    <p className="break-all text-xs font-semibold text-[#514840]">
+                      {datosCliente.email}
+                    </p>
                   </div>
 
-                  <div className="flex justify-between gap-3">
-                    <span className="text-slate-500">Estado</span>
-                    <span className="bg-amber-100 text-amber-700 font-semibold px-2.5 py-1 rounded-full text-xs">
-                      {compraFinalizada.venta.estado}
-                    </span>
+                  <div>
+                    <p className="mb-1 text-[9px] font-semibold uppercase tracking-[0.1em] text-[#9A9087]">
+                      Teléfono
+                    </p>
+
+                    <p className="text-xs font-semibold text-[#514840]">
+                      {datosCliente.telefono || "No proporcionado"}
+                    </p>
                   </div>
 
-                  <div className="flex justify-between gap-3">
-                    <span className="text-slate-500">Cliente</span>
-                    <span className="font-medium text-slate-700 text-right">
-                      {compraFinalizada.datosCliente.nombre}{" "}
-                      {compraFinalizada.datosCliente.apellido}
-                    </span>
+                  <div>
+                    <p className="mb-1 text-[9px] font-semibold uppercase tracking-[0.1em] text-[#9A9087]">
+                      Dirección
+                    </p>
+
+                    <p className="break-words text-xs font-semibold text-[#514840]">
+                      {datosCliente.direccion || "No proporcionada"}
+                    </p>
                   </div>
 
-                  <div className="flex justify-between gap-3">
-                    <span className="text-slate-500">Correo</span>
-                    <span className="font-medium text-slate-700 text-right">
-                      {compraFinalizada.datosCliente.email}
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between gap-3">
-                    <span className="text-slate-500">Teléfono</span>
-                    <span className="font-medium text-slate-700 text-right">
-                      {compraFinalizada.datosCliente.telefono || "No proporcionado"}
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between gap-3">
-                    <span className="text-slate-500">Dirección</span>
-                    <span className="font-medium text-slate-700 text-right">
-                      {compraFinalizada.datosCliente.direccion || "No proporcionada"}
-                    </span>
-                  </div>
                 </div>
 
-                {/* Detalle de productos */}
-                <h3 className="font-semibold text-slate-800 mb-3">
-                  Productos adquiridos
-                </h3>
+              </section>
 
-                <div className="divide-y divide-slate-200/70">
-                  {compraFinalizada.productos.map((item, index) => (
+              {/* PRODUCTOS ADQUIRIDOS */}
+
+              <section>
+
+                <div className="mb-4 flex items-center gap-3">
+
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#702D40]/10 text-[#702D40]">
+                    <ShoppingBag size={17} />
+                  </div>
+
+                  <div>
+                    <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-[#9A9087]">
+                      Tu selección
+                    </p>
+
+                    <h3 className="font-serif text-lg font-medium text-[#292522]">
+                      Productos adquiridos
+                    </h3>
+                  </div>
+
+                </div>
+
+                <div className="overflow-hidden rounded-xl border border-[#E6DED4]">
+
+                  {productos.map((item, index) => (
                     <div
                       key={`${item.id}-${index}`}
-                      className="py-3 flex justify-between items-center gap-3 text-sm"
+                      className={`flex items-center justify-between gap-4 p-4 ${
+                        index < productos.length - 1
+                          ? "border-b border-[#EEE8E0]"
+                          : ""
+                      }`}
                     >
-                      <div className="text-slate-700">
-                        <p className="font-medium">{item.nombre}</p>
-                        <p className="text-slate-400 text-xs">
-                          {item.cantidad} x S/{" "}
-                          {item.precioFinal.toFixed(2)}
+
+                      <div className="min-w-0">
+
+                        <p className="text-xs font-semibold leading-5 text-[#292522]">
+                          {item.nombre}
                         </p>
+
+                        <p className="mt-1 text-[10px] text-[#827970]">
+                          {item.cantidad} × S/{" "}
+                          {Number(item.precioFinal).toFixed(2)}
+                        </p>
+
                       </div>
 
-                      <span className="font-semibold text-slate-800 whitespace-nowrap">
-                        S/ {item.subtotal.toFixed(2)}
-                      </span>
+                      <p className="shrink-0 text-xs font-bold text-[#514840]">
+                        S/ {Number(item.subtotal).toFixed(2)}
+                      </p>
+
                     </div>
                   ))}
+
                 </div>
 
-                {/* Total de la venta */}
-                <div className="mt-4 pt-4 border-t border-slate-200 flex justify-between items-center">
-                  <span className="text-slate-600 font-semibold">
-                    Total de la compra
-                  </span>
+              </section>
 
-                  <span className="text-2xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
-                    S/{" "}
-                    {Number(compraFinalizada.venta.total).toFixed(2)}
-                  </span>
+              {/* TOTAL */}
+
+              <section className="rounded-2xl border border-[#E6DED4] bg-[#F5F1EB] p-5">
+
+                <div className="flex items-center justify-between gap-4">
+
+                  <div>
+                    <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-[#827970]">
+                      Resumen
+                    </p>
+
+                    <p className="mt-1 text-sm font-semibold text-[#514840]">
+                      Total de la compra
+                    </p>
+                  </div>
+
+                  <p className="font-serif text-2xl font-medium text-[#702D40] sm:text-3xl">
+                    S/ {Number(venta.total).toFixed(2)}
+                  </p>
+
                 </div>
-              </div>
 
-              {/* PDF disponible únicamente después del registro */}
+              </section>
+
+              {/* DESCARGA DEL COMPROBANTE */}
+
               <button
                 type="button"
                 onClick={handleDescargarBoleta}
-                className="w-full py-3.5 px-6 rounded-xl font-bold transition-all duration-300 flex items-center justify-center gap-2 shadow-lg bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white hover:scale-[1.01] shadow-purple-500/25 cursor-pointer text-base"
+                className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#702D40] px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.1em] text-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#592232] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#702D40] focus-visible:ring-offset-2"
               >
-                <Download className="w-5 h-5" />
-                Descargar comprobante en PDF
+
+                <Download size={16} />
+
+                Descargar comprobante PDF
+
               </button>
 
-              <Link
-                to="/productos"
-                className="mt-3 w-full flex items-center justify-center gap-2 text-purple-600 py-3 rounded-xl font-medium hover:bg-purple-50 transition-all"
-              >
-                <ShoppingBag className="w-4 h-4" />
-                Seguir comprando
-              </Link>
+              <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
+
+                <Link
+                  to="/productos"
+                  className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#D8CFC4] bg-white px-5 py-3 text-[10px] font-bold uppercase tracking-[0.08em] text-[#514840] transition-all hover:border-[#702D40] hover:bg-[#F5F1EB] hover:text-[#702D40] sm:w-auto"
+                >
+                  <ShoppingBag size={14} />
+
+                  Seguir comprando
+                </Link>
+
+              </div>
+
             </div>
-          )}
 
-          {/* ================================== */}
-          {/* 2. DATOS DEL CLIENTE */}
-          {/* ================================== */}
+          </section>
 
-          {!compraFinalizada && (
-            <>
-              {/* Cliente autenticado: no necesita llenar formulario */}
-              {esClienteAutenticado ? (
-                <div className="bg-purple-50 border border-purple-100 rounded-xl p-5 mb-6">
-                  <div className="flex items-center gap-2 text-purple-700 font-semibold mb-3">
-                    <ShieldCheck className="w-5 h-5" />
-                    Compra con tu cuenta
+        </div>
+
+      </main>
+    );
+  }
+
+  // =====================================================
+  // PROCESO DE COMPRA
+  // =====================================================
+
+  return (
+    <main className="min-h-[70vh] bg-[#F5F1EB] text-[#292522]">
+
+      <div className="mx-auto w-full max-w-[1250px] px-4 py-10 sm:px-6 sm:py-14 lg:px-10">
+
+        {/* =====================================================
+            ENCABEZADO
+        ====================================================== */}
+
+        <section className="mb-8 border-b border-[#D8CFC4] pb-7">
+
+          <div className="mb-3 flex items-center gap-2">
+
+            <span className="h-[2px] w-7 rounded-full bg-[#702D40]" />
+
+            <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-[#702D40]">
+              Fashion Store · Finalizar compra
+            </p>
+
+          </div>
+
+          <h1 className="font-serif text-3xl font-medium tracking-tight text-[#292522] sm:text-4xl">
+            Datos del cliente
+          </h1>
+
+          <p className="mt-3 max-w-xl text-xs leading-6 text-[#827970] sm:text-sm">
+            Completa o verifica tu información y revisa
+            los productos antes de confirmar tu pedido.
+          </p>
+
+          {/* PROGRESO DE COMPRA */}
+
+          <div className="mt-7 grid max-w-xl grid-cols-3 gap-2">
+
+            <div className="flex items-center gap-2">
+
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#702D40] text-white">
+                <CheckCircle2 size={14} />
+              </div>
+
+              <span className="text-[9px] font-semibold text-[#702D40] sm:text-[10px]">
+                Carrito
+              </span>
+
+            </div>
+
+            <div className="flex items-center gap-2">
+
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#702D40] text-white ring-4 ring-[#702D40]/10">
+                <UserRound size={14} />
+              </div>
+
+              <span className="text-[9px] font-bold text-[#702D40] sm:text-[10px]">
+                Tus datos
+              </span>
+
+            </div>
+
+            <div className="flex items-center gap-2">
+
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#D8CFC4] bg-white text-[#A49A90]">
+                <PackageCheck size={14} />
+              </div>
+
+              <span className="text-[9px] font-medium text-[#9A9087] sm:text-[10px]">
+                Confirmación
+              </span>
+
+            </div>
+
+          </div>
+
+        </section>
+
+        {/* =====================================================
+            CONTENIDO PRINCIPAL
+        ====================================================== */}
+
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_370px] lg:gap-8">
+
+          {/* =====================================================
+              COLUMNA IZQUIERDA
+          ====================================================== */}
+
+          <div className="space-y-6">
+
+            {/* =====================================================
+                DATOS DEL CLIENTE
+            ====================================================== */}
+
+            <section className="overflow-hidden rounded-[22px] border border-[#E6DED4] bg-white shadow-[0_4px_18px_rgba(41,37,34,0.04)]">
+
+              <div className="border-b border-[#EEE8E0] bg-[#FCFAF7] p-5 sm:p-6">
+
+                <div className="flex items-center gap-3">
+
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#702D40]/10 text-[#702D40]">
+                    {esClienteAutenticado ? (
+                      <ShieldCheck size={19} />
+                    ) : (
+                      <UserRound size={19} />
+                    )}
                   </div>
 
-                  <p className="text-sm text-slate-600 mb-3">
-                    Utilizaremos los datos de tu cuenta para registrar
-                    esta compra.
-                  </p>
+                  <div>
 
-                  <div className="space-y-2 text-sm">
-                    <p className="text-slate-700">
-                      <span className="font-semibold">Cliente:</span>{" "}
-                      {cliente.nombre} {cliente.apellido}
+                    <p className="text-[9px] font-semibold uppercase tracking-[0.15em] text-[#702D40]">
+                      Información personal
                     </p>
 
-                    <p className="text-slate-700">
-                      <span className="font-semibold">Correo:</span>{" "}
-                      {cliente.email}
-                    </p>
+                    <h2 className="font-serif text-xl font-medium text-[#292522]">
+                      {esClienteAutenticado
+                        ? "Datos de tu cuenta"
+                        : "¿Quién realiza la compra?"}
+                    </h2>
+
                   </div>
 
-                  <div className="mt-5 pt-4 border-t border-purple-200">
-                    <h3 className="font-semibold text-slate-800 mb-3">
-                      Datos de contacto
-                    </h3>
+                </div>
 
-                    <p className="text-xs text-slate-500 mb-4">
-                      Completa o actualiza estos datos, se guardarán en tu cuenta para próximas compras.
-                    </p>
+              </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="p-5 sm:p-7">
 
-                      {/* Teléfono */}
+                {/* =====================================
+                    CLIENTE AUTENTICADO
+                ====================================== */}
+
+                {esClienteAutenticado ? (
+                  <div>
+
+                    <div className="mb-6 rounded-xl border border-[#E6DED4] bg-[#FBF9F6] p-4 sm:p-5">
+
+                      <div className="mb-4 flex items-center gap-2">
+
+                        <CheckCircle2
+                          size={17}
+                          className="text-[#702D40]"
+                        />
+
+                        <p className="text-xs font-bold text-[#514840]">
+                          Compra con tu cuenta
+                        </p>
+
+                      </div>
+
+                      <div className="grid gap-4 sm:grid-cols-2">
+
+                        <div>
+                          <p className="mb-1 text-[9px] font-semibold uppercase tracking-[0.1em] text-[#9A9087]">
+                            Cliente
+                          </p>
+
+                          <p className="text-xs font-semibold text-[#514840]">
+                            {cliente.nombre} {cliente.apellido}
+                          </p>
+                        </div>
+
+                        <div>
+                          <p className="mb-1 text-[9px] font-semibold uppercase tracking-[0.1em] text-[#9A9087]">
+                            Correo electrónico
+                          </p>
+
+                          <p className="break-all text-xs font-semibold text-[#514840]">
+                            {cliente.email}
+                          </p>
+                        </div>
+
+                      </div>
+
+                    </div>
+
+                    <div className="mb-5">
+
+                      <h3 className="font-serif text-lg font-medium text-[#292522]">
+                        Datos de contacto
+                      </h3>
+
+                      <p className="mt-1 text-[10px] leading-5 text-[#827970]">
+                        Puedes completar o actualizar tu teléfono
+                        y dirección. Los cambios se guardarán
+                        en tu cuenta.
+                      </p>
+
+                    </div>
+
+                    <div className="grid gap-5 sm:grid-cols-2">
+
+                      {/* TELÉFONO */}
+
                       <div>
+
                         <label
                           htmlFor="telefono-cliente"
-                          className="block text-slate-700 font-medium mb-2 text-sm"
+                          className={claseLabel}
                         >
-                          <Phone className="w-4 h-4 inline mr-1" />
+                          <Phone
+                            size={13}
+                            className="mr-1.5 inline text-[#702D40]"
+                          />
+
                           Teléfono
-                          <span className="text-slate-400 text-xs ml-1">
+
+                          <span className="ml-1 font-normal normal-case tracking-normal text-[#9A9087]">
                             (opcional)
                           </span>
                         </label>
@@ -805,25 +1136,34 @@ const DatosCliente = () => {
                           onBlur={handleBlur}
                           maxLength={9}
                           placeholder="987654321"
-                          className={`w-full px-4 py-2.5 border rounded-xl focus:outline-none focus:ring-2 transition ${obtenerClaseInput("telefono")}`}
+                          autoComplete="tel"
+                          className={`${claseInput} ${obtenerClaseInput("telefono")}`}
                         />
 
                         {tocados.telefono && errores.telefono && (
-                          <p className="text-red-500 text-sm mt-1">
+                          <p className="mt-2 text-[10px] text-rose-600">
                             {errores.telefono}
                           </p>
                         )}
+
                       </div>
 
-                      {/* Dirección */}
+                      {/* DIRECCIÓN */}
+
                       <div>
+
                         <label
                           htmlFor="direccion-cliente"
-                          className="block text-slate-700 font-medium mb-2 text-sm"
+                          className={claseLabel}
                         >
-                          <MapPin className="w-4 h-4 inline mr-1" />
+                          <MapPin
+                            size={13}
+                            className="mr-1.5 inline text-[#702D40]"
+                          />
+
                           Dirección
-                          <span className="text-slate-400 text-xs ml-1">
+
+                          <span className="ml-1 font-normal normal-case tracking-normal text-[#9A9087]">
                             (opcional)
                           </span>
                         </label>
@@ -836,97 +1176,144 @@ const DatosCliente = () => {
                           onChange={handleChange}
                           onBlur={handleBlur}
                           maxLength={100}
-                          placeholder="Av. Principal 123, Chiclayo"
-                          className={`w-full px-4 py-2.5 border rounded-xl focus:outline-none focus:ring-2 transition ${obtenerClaseInput("direccion")}`}
+                          placeholder="Tu dirección"
+                          autoComplete="street-address"
+                          className={`${claseInput} ${obtenerClaseInput("direccion")}`}
                         />
 
                         {tocados.direccion && errores.direccion && (
-                          <p className="text-red-500 text-sm mt-1">
+                          <p className="mt-2 text-[10px] text-rose-600">
                             {errores.direccion}
                           </p>
                         )}
+
                       </div>
 
                     </div>
+
                   </div>
-                </div>
-              ) : (
-                <>
-                  {/* Formulario para clientes sin sesión */}
-                  {!datosConfirmados && (
-                    <>
+                ) : (
+                  <>
+                    {/* =====================================
+                        CLIENTE INVITADO: FORMULARIO
+                    ====================================== */}
+
+                    {!datosConfirmados && (
                       <form
                         onSubmit={handleConfirmarDatos}
                         noValidate
                       >
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4">
-                          {campos.map(
-                            ({
-                              name,
-                              label,
-                              icono: Icono,
-                              tipo,
-                              placeholder,
-                              max,
-                            }) => (
+
+                        <div className="mb-5">
+
+                          <p className="text-xs leading-6 text-[#827970]">
+                            Completa tus datos para registrar
+                            correctamente tu pedido. No necesitas
+                            crear una cuenta para comprar.
+                          </p>
+
+                        </div>
+
+                        <div className="grid gap-x-5 gap-y-5 sm:grid-cols-2">
+
+                          {campos.map((campo) => {
+                            const Icono = campo.icono;
+
+                            const esOpcional = [
+                              "telefono",
+                              "direccion",
+                            ].includes(campo.name);
+
+                            return (
                               <div
-                                key={name}
-                                className={`mb-4 ${
-                                  name === "email" ||
-                                  name === "direccion"
-                                    ? "md:col-span-2"
+                                key={campo.name}
+                                className={
+                                  campo.name === "email" ||
+                                  campo.name === "direccion"
+                                    ? "sm:col-span-2"
                                     : ""
-                                }`}
+                                }
                               >
+
                                 <label
-                                  htmlFor={name}
-                                  className="block text-slate-700 font-medium mb-2 text-sm"
+                                  htmlFor={`cliente-${campo.name}`}
+                                  className={claseLabel}
                                 >
-                                  <Icono className="w-4 h-4 inline mr-1" />
-                                  {label}:
-                                  {["telefono", "direccion"].includes(name) ? (
-                                    <span className="text-slate-400 text-xs ml-1">
+
+                                  <Icono
+                                    size={13}
+                                    className="mr-1.5 inline text-[#702D40]"
+                                  />
+
+                                  {campo.label}
+
+                                  {esOpcional ? (
+                                    <span className="ml-1 font-normal normal-case tracking-normal text-[#9A9087]">
                                       (opcional)
                                     </span>
                                   ) : (
-                                    <span className="text-red-500"> *</span>
+                                    <span className="ml-1 text-rose-500">
+                                      *
+                                    </span>
                                   )}
+
                                 </label>
 
                                 <input
-                                  id={name}
-                                  type={tipo}
-                                  name={name}
-                                  value={formData[name]}
+                                  id={`cliente-${campo.name}`}
+                                  type={campo.tipo}
+                                  name={campo.name}
+                                  value={formData[campo.name] || ""}
                                   onChange={handleChange}
                                   onBlur={handleBlur}
-                                  maxLength={max}
-                                  placeholder={placeholder}
-                                  className={`w-full px-4 py-2.5 border rounded-xl focus:outline-none focus:ring-2 transition ${obtenerClaseInput(
-                                    name
-                                  )}`}
+                                  maxLength={campo.max}
+                                  placeholder={campo.placeholder}
+                                  autoComplete={
+                                    campo.name === "nombre"
+                                      ? "given-name"
+                                      : campo.name === "apellido"
+                                      ? "family-name"
+                                      : campo.name === "email"
+                                      ? "email"
+                                      : campo.name === "telefono"
+                                      ? "tel"
+                                      : "street-address"
+                                  }
+                                  className={`${claseInput} ${obtenerClaseInput(campo.name)}`}
                                 />
 
-                                {tocados[name] && errores[name] && (
-                                  <p className="text-red-500 text-sm mt-1">
-                                    {errores[name]}
-                                  </p>
-                                )}
+                                {tocados[campo.name] &&
+                                  errores[campo.name] && (
+                                    <p className="mt-2 text-[10px] text-rose-600">
+                                      {errores[campo.name]}
+                                    </p>
+                                  )}
+
                               </div>
-                            )
-                          )}
+                            );
+                          })}
+
                         </div>
 
-                        <p className="text-xs text-slate-400 mb-6">
-                          <span className="text-red-500">*</span> Nombre, apellido y correo son obligatorios.
-                          El teléfono y la dirección son opcionales.
-                        </p>
+                        <div className="mt-5 rounded-xl bg-[#F5F1EB] p-4">
 
-                        <div className="flex flex-col sm:flex-row gap-3">
+                          <p className="text-[10px] leading-5 text-[#766C63]">
+                            <span className="font-bold text-[#702D40]">
+                              *
+                            </span>{" "}
+                            Nombre, apellido y correo electrónico
+                            son obligatorios. El teléfono y la dirección
+                            son opcionales.
+                          </p>
+
+                        </div>
+
+                        <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+
                           <button
                             type="button"
                             onClick={limpiarFormulario}
-                            className="sm:w-1/4 py-3 rounded-xl font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 transition cursor-pointer"
+                            className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-[#D8CFC4] bg-white px-5 py-3 text-[10px] font-bold uppercase tracking-[0.08em] text-[#766C63] transition-all hover:border-[#702D40] hover:bg-[#F5F1EB] hover:text-[#702D40] sm:w-1/3"
                           >
                             Limpiar
                           </button>
@@ -934,177 +1321,418 @@ const DatosCliente = () => {
                           <button
                             type="submit"
                             disabled={esBotonDeshabilitado}
-                            className={`flex-1 py-3 rounded-xl font-semibold transition-all duration-300 flex items-center justify-center gap-2 shadow-lg ${
+                            className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full px-5 py-3 text-[10px] font-bold uppercase tracking-[0.1em] transition-all duration-300 ${
                               esBotonDeshabilitado
-                                ? "bg-slate-300 text-slate-500 cursor-not-allowed"
-                                : "bg-gradient-to-r from-purple-600 to-pink-600 text-white hover:scale-[1.02] shadow-purple-500/25 cursor-pointer"
+                                ? "cursor-not-allowed bg-[#E8E2DA] text-[#AAA198]"
+                                : "cursor-pointer bg-[#702D40] text-white shadow-sm hover:-translate-y-0.5 hover:bg-[#592232] hover:shadow-md"
                             }`}
                           >
-                            Continuar
-                            <ArrowRight className="w-5 h-5" />
+
+                            Confirmar datos
+
+                            <ArrowRight size={15} />
+
                           </button>
+
                         </div>
+
                       </form>
-                    </>
-                  )}
+                    )}
 
-                  {/* Datos del cliente invitado ya confirmados */}
-                  {datosConfirmados && (
-                    <div className="bg-green-50 border border-green-200 rounded-xl p-5 mb-6">
-                      <div className="flex items-center gap-2 text-green-700 font-semibold mb-3">
-                        <CheckCircle className="w-5 h-5" />
-                        Datos del cliente confirmados
-                      </div>
+                    {/* =====================================
+                        CLIENTE INVITADO: DATOS CONFIRMADOS
+                    ====================================== */}
 
-                      <div className="space-y-2 text-sm text-slate-700">
-                        <p>
-                          <strong>Cliente:</strong>{" "}
-                          {formData.nombre} {formData.apellido}
-                        </p>
-                        <p>
-                          <strong>Correo:</strong> {formData.email}
-                        </p>
-                        <p>
-                          <strong>Teléfono:</strong>{" "}
-                          {formData.telefono || "No proporcionado"}
-                        </p>
-                        <p>
-                          <strong>Dirección:</strong>{" "}
-                          {formData.direccion || "No proporcionada"}
-                        </p>
-                      </div>
+                    {datosConfirmados && (
+                      <div>
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDatosConfirmados(false);
-                          setErrorCompra("");
-                        }}
-                        className="mt-4 text-sm font-semibold text-purple-600 hover:text-purple-800"
-                      >
-                        Modificar datos
-                      </button>
-                    </div>
-                  )}
-                </>
-              )}
+                        <div className="mb-5 flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
 
-              {/* ================================== */}
-              {/* 3. REVISIÓN Y CONFIRMACIÓN */}
-              {/* ================================== */}
+                          <CheckCircle2
+                            size={20}
+                            className="shrink-0 text-emerald-700"
+                          />
 
-              {(esClienteAutenticado || datosConfirmados) && (
-                <div className="mt-7 pt-6 border-t border-slate-100">
-                  <div className="flex items-center gap-2 mb-4">
-                    <ShoppingBag className="w-5 h-5 text-purple-600" />
-                    <h2 className="text-xl font-bold text-slate-800">
-                      Revisa tu pedido
-                    </h2>
-                  </div>
+                          <div>
+                            <p className="text-xs font-bold text-emerald-800">
+                              Datos confirmados correctamente
+                            </p>
 
-                  <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200/80">
-                    <div className="flex justify-between items-center mb-4 pb-3 border-b border-slate-200">
-                      <span className="font-semibold text-slate-700">
-                        Productos seleccionados
-                      </span>
-
-                      <span className="text-xs bg-purple-100 text-purple-700 font-semibold px-2.5 py-1 rounded-full">
-                        {cantidadArticulos} artículos
-                      </span>
-                    </div>
-
-                    <div className="divide-y divide-slate-200/70">
-                      {carrito.map((item) => {
-                        const precio = Number(
-                          item.precioFinal ?? item.precio
-                        );
-
-                        const subtotal = precio * Number(item.cantidad);
-
-                        return (
-                          <div
-                            key={item.id}
-                            className="py-3 flex justify-between items-center gap-3 text-sm"
-                          >
-                            <div className="text-slate-700">
-                              <p className="font-medium">
-                                {item.nombre}
-                              </p>
-                              <p className="text-slate-400 text-xs">
-                                {item.cantidad} x S/ {precio.toFixed(2)}
-                              </p>
-                            </div>
-
-                            <span className="font-semibold text-slate-800 whitespace-nowrap">
-                              S/ {subtotal.toFixed(2)}
-                            </span>
+                            <p className="mt-1 text-[10px] leading-5 text-emerald-700">
+                              Puedes revisar la información antes
+                              de finalizar tu compra.
+                            </p>
                           </div>
-                        );
-                      })}
-                    </div>
 
-                    <div className="mt-4 pt-4 border-t border-slate-200 flex justify-between items-center">
-                      <span className="text-slate-600 font-semibold">
-                        Total a pagar
-                      </span>
+                        </div>
 
-                      <span className="text-2xl font-bold text-purple-600">
-                        S/ {totalCarrito.toFixed(2)}
-                      </span>
-                    </div>
+                        <div className="grid gap-4 rounded-xl border border-[#E6DED4] bg-[#FBF9F6] p-4 sm:grid-cols-2 sm:p-5">
+
+                          <div>
+                            <p className="mb-1 text-[9px] font-semibold uppercase tracking-[0.1em] text-[#9A9087]">
+                              Nombre completo
+                            </p>
+
+                            <p className="text-xs font-semibold text-[#514840]">
+                              {formData.nombre} {formData.apellido}
+                            </p>
+                          </div>
+
+                          <div>
+                            <p className="mb-1 text-[9px] font-semibold uppercase tracking-[0.1em] text-[#9A9087]">
+                              Correo electrónico
+                            </p>
+
+                            <p className="break-all text-xs font-semibold text-[#514840]">
+                              {formData.email}
+                            </p>
+                          </div>
+
+                          <div>
+                            <p className="mb-1 text-[9px] font-semibold uppercase tracking-[0.1em] text-[#9A9087]">
+                              Teléfono
+                            </p>
+
+                            <p className="text-xs font-semibold text-[#514840]">
+                              {formData.telefono || "No proporcionado"}
+                            </p>
+                          </div>
+
+                          <div>
+                            <p className="mb-1 text-[9px] font-semibold uppercase tracking-[0.1em] text-[#9A9087]">
+                              Dirección
+                            </p>
+
+                            <p className="break-words text-xs font-semibold text-[#514840]">
+                              {formData.direccion || "No proporcionada"}
+                            </p>
+                          </div>
+
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDatosConfirmados(false);
+                            setErrorCompra("");
+                          }}
+                          className="mt-5 inline-flex cursor-pointer items-center gap-2 text-[10px] font-bold uppercase tracking-[0.08em] text-[#702D40] transition-colors hover:text-[#292522]"
+                        >
+
+                          <PencilLine size={14} />
+
+                          Modificar mis datos
+
+                        </button>
+
+                      </div>
+                    )}
+
+                  </>
+                )}
+
+              </div>
+
+            </section>
+
+            {/* =====================================================
+                ACCESO PARA CLIENTES REGISTRADOS
+            ====================================================== */}
+
+            {!esClienteAutenticado && !datosConfirmados && (
+              <section className="rounded-2xl border border-[#E6DED4] bg-white p-5 sm:p-6">
+
+                <div className="flex items-start gap-3">
+
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#B7A493]/20 text-[#702D40]">
+                    <ShieldCheck size={19} />
                   </div>
 
-                  {errorCompra && (
-                    <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl p-4 mt-5 text-sm">
-                      <p>{errorCompra}</p>
+                  <div className="min-w-0">
 
-                      {errorCompra.includes("Inicia sesión") && (
-                        <Link
-                          to="/login-cliente"
-                          className="inline-block mt-2 font-semibold underline"
-                        >
-                          Iniciar sesión
-                        </Link>
-                      )}
-                    </div>
-                  )}
+                    <h3 className="text-xs font-bold text-[#292522]">
+                      ¿Ya tienes una cuenta?
+                    </h3>
 
-                  <div className="mt-6">
+                    <p className="mt-1 text-[10px] leading-5 text-[#827970]">
+                      Inicia sesión para utilizar tus datos guardados
+                      y consultar tus pedidos anteriores.
+                    </p>
+
+                    <Link
+                      to="/login-cliente"
+                      className="mt-3 inline-flex cursor-pointer items-center gap-2 text-[10px] font-bold uppercase tracking-[0.08em] text-[#702D40] transition-colors hover:text-[#292522]"
+                    >
+                      Iniciar sesión
+
+                      <ArrowRight size={13} />
+                    </Link>
+
+                  </div>
+
+                </div>
+
+              </section>
+            )}
+
+          </div>
+
+          {/* =====================================================
+              COLUMNA DERECHA: RESUMEN DEL PEDIDO
+          ====================================================== */}
+
+          <aside className="lg:sticky lg:top-28">
+
+            <section className="overflow-hidden rounded-[22px] border border-[#E6DED4] bg-white shadow-[0_4px_18px_rgba(41,37,34,0.04)]">
+
+              {/* CABECERA */}
+
+              <div className="border-b border-[#EEE8E0] bg-[#FCFAF7] p-5 sm:p-6">
+
+                <div className="flex items-center gap-3">
+
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#702D40]/10 text-[#702D40]">
+                    <ShoppingCart size={19} />
+                  </div>
+
+                  <div>
+
+                    <h2 className="font-serif text-xl font-medium text-[#292522]">
+                      Resumen del pedido
+                    </h2>
+
+                    <p className="mt-0.5 text-[9px] text-[#9A9087]">
+                      Revisa los productos seleccionados.
+                    </p>
+
+                  </div>
+
+                </div>
+
+              </div>
+
+              {/* PRODUCTOS */}
+
+              <div className="p-5 sm:p-6">
+
+                <div className="mb-4 flex items-center justify-between gap-3">
+
+                  <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-[#827970]">
+                    Productos seleccionados
+                  </p>
+
+                  <span className="rounded-full bg-[#702D40]/10 px-3 py-1.5 text-[9px] font-bold text-[#702D40]">
+                    {cantidadArticulos} artículo(s)
+                  </span>
+
+                </div>
+
+                <div className="max-h-[340px] space-y-4 overflow-y-auto pr-1">
+
+                  {carrito.map((item) => {
+
+                    const precio = Number(
+                      item.precioFinal ?? item.precio
+                    );
+
+                    const cantidad = Number(item.cantidad);
+
+                    const subtotal = precio * cantidad;
+
+                    return (
+                      <div
+                        key={item.id}
+                        className="flex items-start justify-between gap-3"
+                      >
+
+                        <div className="min-w-0">
+
+                          <p className="text-xs font-semibold leading-5 text-[#292522]">
+                            {item.nombre}
+                          </p>
+
+                          <p className="mt-1 text-[10px] text-[#827970]">
+                            {cantidad} × S/ {precio.toFixed(2)}
+                          </p>
+
+                        </div>
+
+                        <p className="shrink-0 text-xs font-bold text-[#514840]">
+                          S/ {subtotal.toFixed(2)}
+                        </p>
+
+                      </div>
+                    );
+                  })}
+
+                </div>
+
+                {/* RESUMEN DEL TOTAL */}
+
+                <div className="my-5 border-t border-dashed border-[#D8CFC4] pt-5">
+
+                  <div className="flex items-center justify-between gap-3">
+
+                    <span className="text-xs text-[#827970]">
+                      Cantidad de artículos
+                    </span>
+
+                    <span className="text-xs font-semibold text-[#514840]">
+                      {cantidadArticulos}
+                    </span>
+
+                  </div>
+
+                  <div className="mt-3 flex items-center justify-between gap-3">
+
+                    <span className="text-xs text-[#827970]">
+                      Subtotal
+                    </span>
+
+                    <span className="text-xs font-semibold text-[#514840]">
+                      S/ {Number(totalCarrito).toFixed(2)}
+                    </span>
+
+                  </div>
+
+                </div>
+
+                <div className="rounded-xl bg-[#F5F1EB] p-4">
+
+                  <div className="flex items-center justify-between gap-3">
+
+                    <span className="text-sm font-bold text-[#292522]">
+                      Total a pagar
+                    </span>
+
+                    <span className="font-serif text-2xl font-medium text-[#702D40]">
+                      S/ {Number(totalCarrito).toFixed(2)}
+                    </span>
+
+                  </div>
+
+                  <p className="mt-2 text-right text-[9px] text-[#9A9087]">
+                    Importe total de tus productos.
+                  </p>
+
+                </div>
+
+                {/* =====================================================
+                    ERROR DE COMPRA
+                ====================================================== */}
+
+                {errorCompra && (
+                  <div
+                    role="alert"
+                    className="mt-5 rounded-xl border border-rose-200 bg-rose-50 p-4"
+                  >
+
+                    <p className="text-[11px] leading-5 text-rose-700">
+                      {errorCompra}
+                    </p>
+
+                    {errorCompra.includes("Inicia sesión") && (
+                      <Link
+                        to="/login-cliente"
+                        className="mt-2 inline-flex cursor-pointer items-center gap-1 text-[10px] font-bold text-rose-800 underline"
+                      >
+                        Iniciar sesión
+
+                        <ArrowRight size={12} />
+                      </Link>
+                    )}
+
+                  </div>
+                )}
+
+                {/* =====================================================
+                    CONFIRMAR COMPRA
+                ====================================================== */}
+
+                {(esClienteAutenticado || datosConfirmados) ? (
+                  <div className="mt-5">
+
                     <button
                       type="button"
                       onClick={handleConfirmarCompra}
                       disabled={guardando || !carrito.length}
-                      className={`w-full py-3.5 px-6 rounded-xl font-bold transition-all duration-300 flex items-center justify-center gap-2 shadow-lg ${
+                      className={`flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full px-5 py-3.5 text-[10px] font-bold uppercase tracking-[0.1em] shadow-sm transition-all duration-300 ${
                         guardando || !carrito.length
-                          ? "bg-slate-300 text-slate-500 cursor-not-allowed"
-                          : "bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white hover:scale-[1.01] shadow-purple-500/25 cursor-pointer"
+                          ? "cursor-not-allowed bg-[#E8E2DA] text-[#AAA198]"
+                          : "bg-[#702D40] text-white hover:-translate-y-0.5 hover:bg-[#592232] hover:shadow-md"
                       }`}
                     >
+
                       {guardando ? (
                         <>
-                          <LoaderCircle className="w-5 h-5 animate-spin" />
+                          <LoaderCircle
+                            size={16}
+                            className="animate-spin"
+                          />
+
                           Registrando compra...
                         </>
                       ) : (
                         <>
-                          <CheckCircle className="w-5 h-5" />
+                          <CheckCircle2 size={16} />
+
                           Confirmar compra
                         </>
                       )}
+
                     </button>
 
-                    <p className="text-xs text-slate-400 text-center mt-3">
-                      Al confirmar, se registrará tu pedido con estado
-                      Pendiente.
-                    </p>
+                    <div className="mt-4 flex items-start gap-2">
+
+                      <ShieldCheck
+                        size={15}
+                        className="mt-0.5 shrink-0 text-[#702D40]"
+                      />
+
+                      <p className="text-[9px] leading-5 text-[#827970]">
+                        Al confirmar, se registrará tu pedido
+                        con estado Pendiente y se actualizará
+                        el inventario correspondiente.
+                      </p>
+
+                    </div>
+
                   </div>
-                </div>
-              )}
-            </>
-          )}
+                ) : (
+                  <div className="mt-5 rounded-xl border border-[#E6DED4] bg-[#FBF9F6] p-4">
+
+                    <p className="text-center text-[10px] leading-5 text-[#827970]">
+                      Completa y confirma tus datos personales
+                      para habilitar la confirmación de compra.
+                    </p>
+
+                  </div>
+                )}
+
+              </div>
+
+            </section>
+
+            {/* VOLVER AL CARRITO */}
+
+            <Link
+              to="/carrito"
+              className="mt-5 inline-flex cursor-pointer items-center gap-2 text-[10px] font-bold uppercase tracking-[0.08em] text-[#702D40] transition-colors hover:text-[#292522]"
+            >
+
+              <ArrowLeft size={14} />
+
+              Volver al carrito
+
+            </Link>
+
+          </aside>
+
         </div>
+
       </div>
-    </div>
+
+    </main>
   );
 };
 
