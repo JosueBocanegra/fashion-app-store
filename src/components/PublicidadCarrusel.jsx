@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { publicidadService } from "../services/publicidadService";
@@ -29,10 +30,7 @@ const PublicidadCarrusel = () => {
           setPublicidades(Array.isArray(data) ? data : []);
         }
       } catch (error) {
-        console.error(
-          "Error al cargar las publicidades del sitio:",
-          error
-        );
+        console.error("Error al cargar las publicidades:", error);
       } finally {
         if (componenteActivo) {
           setLoading(false);
@@ -47,15 +45,16 @@ const PublicidadCarrusel = () => {
     };
   }, []);
 
-  const publicidadesVisibles = useMemo(() => {
-    return publicidades.filter(
-      (publicidad) =>
-        Boolean(publicidad.estado) &&
-        Boolean(publicidad.imagen)
-    );
-  }, [publicidades]);
+  const publicidadesVisibles = useMemo(
+    () =>
+      publicidades.filter(
+        (publicidad) =>
+          Boolean(publicidad.estado) &&
+          Boolean(publicidad.imagen)
+      ),
+    [publicidades]
+  );
 
-  // Evita mantener un índice que ya no existe si cambia la lista.
   useEffect(() => {
     setIndiceActual((actual) =>
       publicidadesVisibles.length === 0
@@ -64,15 +63,14 @@ const PublicidadCarrusel = () => {
     );
   }, [publicidadesVisibles.length]);
 
-  // Cambio automático cada 5 segundos.
   useEffect(() => {
     if (publicidadesVisibles.length <= 1 || pausado) {
       return;
     }
 
     const intervalo = window.setInterval(() => {
-      setIndiceActual((actual) =>
-        (actual + 1) % publicidadesVisibles.length
+      setIndiceActual(
+        (actual) => (actual + 1) % publicidadesVisibles.length
       );
     }, 5000);
 
@@ -113,10 +111,12 @@ const PublicidadCarrusel = () => {
         }
       }}
     >
-      {/* Imagen promocional */}
-      <div className="relative w-full h-[220px] sm:h-[300px]
-                      lg:h-[380px] overflow-hidden rounded-3xl
-                      shadow-xl bg-stone-100"
+      <div
+        className="
+          relative w-full h-[220px] sm:h-[300px] lg:h-[380px]
+          overflow-hidden rounded-3xl shadow-xl bg-[#F5F1EB]
+          flex items-center justify-center
+        "
       >
         <img
           key={publicidadActual.id}
@@ -126,23 +126,23 @@ const PublicidadCarrusel = () => {
             publicidadActual.descripcion ||
             "Publicidad de Fashion Store"
           }
-          className="w-full h-full object-cover"
+          className="w-full h-full object-contain"
           draggable="false"
         />
 
-        {/* Controles de navegación */}
         {publicidadesVisibles.length > 1 && (
           <>
             <button
               type="button"
               onClick={mostrarAnterior}
               aria-label="Publicidad anterior"
-              className="absolute left-3 sm:left-5 top-1/2
-                         -translate-y-1/2 w-10 h-10 sm:w-12 sm:h-12
-                         rounded-full bg-black/35 text-white
-                         flex items-center justify-center
-                         hover:bg-black/60 transition-colors
-                         cursor-pointer"
+              className="
+                absolute left-3 sm:left-5 top-1/2
+                -translate-y-1/2 w-10 h-10 sm:w-12 sm:h-12
+                rounded-full bg-black/35 text-white
+                flex items-center justify-center
+                hover:bg-black/60 transition-colors cursor-pointer
+              "
             >
               <ChevronLeft size={24} />
             </button>
@@ -151,41 +151,44 @@ const PublicidadCarrusel = () => {
               type="button"
               onClick={mostrarSiguiente}
               aria-label="Publicidad siguiente"
-              className="absolute right-3 sm:right-5 top-1/2
-                         -translate-y-1/2 w-10 h-10 sm:w-12 sm:h-12
-                         rounded-full bg-black/35 text-white
-                         flex items-center justify-center
-                         hover:bg-black/60 transition-colors
-                         cursor-pointer"
+              className="
+                absolute right-3 sm:right-5 top-1/2
+                -translate-y-1/2 w-10 h-10 sm:w-12 sm:h-12
+                rounded-full bg-black/35 text-white
+                flex items-center justify-center
+                hover:bg-black/60 transition-colors cursor-pointer
+              "
             >
               <ChevronRight size={24} />
             </button>
-          </>
-        )}
 
-        {/* Indicadores */}
-        {publicidadesVisibles.length > 1 && (
-          <div className="absolute bottom-4 left-0 right-0
-                          flex justify-center items-center gap-2"
-          >
-            {publicidadesVisibles.map((publicidad, index) => (
-              <button
-                key={publicidad.id}
-                type="button"
-                onClick={() => setIndiceActual(index)}
-                aria-label={`Mostrar publicidad ${index + 1}`}
-                aria-current={
-                  indiceActual === index ? "true" : undefined
-                }
-                className={`h-2.5 rounded-full transition-all
-                            cursor-pointer ${
-                              indiceActual === index
-                                ? "w-7 bg-white"
-                                : "w-2.5 bg-white/60 hover:bg-white"
-                            }`}
-              />
-            ))}
-          </div>
+            <div
+              className="
+                absolute bottom-4 left-0 right-0
+                flex justify-center items-center gap-2
+              "
+            >
+              {publicidadesVisibles.map((publicidad, index) => (
+                <button
+                  key={publicidad.id}
+                  type="button"
+                  onClick={() => setIndiceActual(index)}
+                  aria-label={`Mostrar publicidad ${index + 1}`}
+                  aria-current={
+                    indiceActual === index ? "true" : undefined
+                  }
+                  className={`
+                    h-2.5 rounded-full transition-all cursor-pointer
+                    ${
+                      indiceActual === index
+                        ? "w-7 bg-white"
+                        : "w-2.5 bg-white/60 hover:bg-white"
+                    }
+                  `}
+                />
+              ))}
+            </div>
+          </>
         )}
       </div>
     </section>

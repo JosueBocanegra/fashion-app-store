@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import {
   Menu,
@@ -37,9 +38,6 @@ const Navbar = () => {
 
   const navigate = useNavigate();
 
-  // =====================================================
-  // CARGAR LOGOTIPO DINÁMICO
-  // =====================================================
   useEffect(() => {
     let componenteActivo = true;
 
@@ -49,9 +47,7 @@ const Navbar = () => {
           await publicidadService.obtenerConfiguracionTienda();
 
         if (componenteActivo) {
-          setLogoTienda(
-            obtenerImagenLogoActivo(configuracion)
-          );
+          setLogoTienda(obtenerImagenLogoActivo(configuracion));
         }
       } catch (error) {
         console.error(
@@ -82,25 +78,16 @@ const Navbar = () => {
     };
   }, []);
 
-  // =====================================================
-  // CERRAR SESIÓN
-  // =====================================================
   const manejarCerrarSesion = () => {
     logout();
     setIsOpen(false);
     navigate("/");
   };
 
-  // =====================================================
-  // CERRAR MENÚ MÓVIL
-  // =====================================================
   const cerrarMenu = () => {
     setIsOpen(false);
   };
 
-  // =====================================================
-  // ENLACES DE NAVEGACIÓN
-  // =====================================================
   const renderEnlaces = (movil = false) => (
     enlacesNavegacion.map((enlace) => (
       <NavLink
@@ -154,17 +141,11 @@ const Navbar = () => {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-[#D8CFC4] bg-[#EAE2D8]/95 backdrop-blur-md">
-
-      {/* =====================================================
-          NAVEGACIÓN PRINCIPAL
-      ====================================================== */}
       <nav
         aria-label="Navegación principal"
         className="mx-auto max-w-[1500px] px-4 sm:px-6 lg:px-10"
       >
-
         <div className="flex h-[72px] items-center justify-between gap-4 lg:h-[82px]">
-
           {/* LOGOTIPO */}
           <Link
             to="/"
@@ -173,12 +154,14 @@ const Navbar = () => {
             className="flex min-w-0 shrink-0 items-center"
           >
             {logoTienda ? (
-              <img
-                src={logoTienda}
-                alt="Fashion Store"
-                className="max-h-11 max-w-[155px] object-contain sm:max-w-[190px]"
-                onError={() => setLogoTienda("")}
-              />
+              <div className="flex h-12 w-[180px] items-center justify-start sm:w-[220px]">
+                <img
+                  src={logoTienda}
+                  alt="Fashion Store"
+                  className="max-h-11 max-w-full object-contain"
+                  onError={() => setLogoTienda("")}
+                />
+              </div>
             ) : (
               <span className="font-serif text-[23px] font-medium tracking-[-0.045em] text-[#292522] sm:text-[27px]">
                 Fashion
@@ -196,18 +179,13 @@ const Navbar = () => {
 
           {/* ACCIONES DEL USUARIO */}
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-
-            {/* Carrito */}
             <Link
               to="/carrito"
               aria-label={`Carrito de compras, ${cantidadProductos} productos`}
               title="Mi carrito"
               className="group relative flex h-10 w-10 items-center justify-center rounded-full text-[#39332E] transition-colors hover:bg-[#F5F1EB] hover:text-[#702D40]"
             >
-              <ShoppingCart
-                size={20}
-                strokeWidth={1.6}
-              />
+              <ShoppingCart size={20} strokeWidth={1.6} />
 
               {cantidadProductos > 0 && (
                 <span className="absolute -right-0.5 -top-0.5 flex min-h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-[#EAE2D8] bg-[#702D40] px-1 text-[9px] font-bold text-white">
@@ -220,10 +198,8 @@ const Navbar = () => {
 
             <span className="hidden h-6 w-px bg-[#D2C6B8] sm:block" />
 
-            {/* CUENTA DE CLIENTE */}
             {autenticado ? (
               <div className="hidden items-center gap-3 sm:flex">
-
                 <div className="hidden text-right xl:block">
                   <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-[#827970]">
                     Bienvenido
@@ -240,7 +216,6 @@ const Navbar = () => {
                   className="flex h-10 items-center gap-2 rounded-full border border-[#D2C6B8] px-3 text-[10px] font-semibold text-[#514840] transition-colors hover:border-[#702D40] hover:bg-[#F5F1EB] hover:text-[#702D40]"
                 >
                   <PackageCheck size={17} />
-
                   <span className="hidden xl:inline">
                     Mis pedidos
                   </span>
@@ -251,22 +226,19 @@ const Navbar = () => {
                   onClick={manejarCerrarSesion}
                   title="Cerrar sesión"
                   aria-label="Cerrar sesión"
-                  className="flex h-10 w-10 items-center justify-center rounded-full text-[#827970] transition-colors hover:bg-[#F0E2E2] hover:text-[#923E45]"
+                  className="flex h-10 w-10 items-center justify-center rounded-full text-[#827970] transition-colors hover:bg-[#F0E2E2] hover:text-[#923E45] cursor-pointer"
                 >
                   <LogOut size={18} />
                 </button>
-
               </div>
             ) : (
               <div className="hidden items-center gap-2 sm:flex">
-
                 <Link
                   to="/login-cliente"
                   title="Iniciar sesión"
                   className="inline-flex h-10 items-center gap-2 rounded-full px-3 text-[10px] font-semibold text-[#514840] transition-colors hover:bg-[#F5F1EB] hover:text-[#702D40]"
                 >
                   <UserRound size={18} strokeWidth={1.6} />
-
                   <span className="hidden xl:inline">
                     Iniciar sesión
                   </span>
@@ -278,11 +250,10 @@ const Navbar = () => {
                 >
                   Registrarse
                 </Link>
-
               </div>
             )}
 
-            {/* BOTÓN DE MENÚ MÓVIL */}
+            {/* MENÚ MÓVIL */}
             <button
               type="button"
               onClick={() => setIsOpen((actual) => !actual)}
@@ -292,7 +263,7 @@ const Navbar = () => {
                   : "Abrir menú de navegación"
               }
               aria-expanded={isOpen}
-              className="flex h-10 w-10 items-center justify-center rounded-full text-[#292522] transition-colors hover:bg-[#F5F1EB] lg:hidden"
+              className="flex h-10 w-10 items-center justify-center rounded-full text-[#292522] transition-colors hover:bg-[#F5F1EB] lg:hidden cursor-pointer"
             >
               {isOpen ? (
                 <X size={21} strokeWidth={1.7} />
@@ -300,27 +271,18 @@ const Navbar = () => {
                 <Menu size={21} strokeWidth={1.7} />
               )}
             </button>
-
           </div>
-
         </div>
 
-        {/* =====================================================
-            MENÚ MÓVIL
-        ====================================================== */}
         {isOpen && (
           <div className="border-t border-[#D8CFC4] pb-5 pt-4 lg:hidden">
-
             <div className="flex flex-col gap-1">
               {renderEnlaces(true)}
             </div>
 
-            {/* ACCESOS DEL CLIENTE */}
             <div className="mt-4 border-t border-[#D8CFC4] pt-4">
-
               {autenticado ? (
                 <div className="space-y-2">
-
                   <div className="mb-3 px-4">
                     <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-[#827970]">
                       Sesión iniciada
@@ -358,16 +320,14 @@ const Navbar = () => {
                   <button
                     type="button"
                     onClick={manejarCerrarSesion}
-                    className="flex w-full items-center gap-3 rounded-lg px-4 py-3 text-xs font-medium text-[#923E45] transition-colors hover:bg-[#F0E2E2]"
+                    className="flex w-full items-center gap-3 rounded-lg px-4 py-3 text-xs font-medium text-[#923E45] transition-colors hover:bg-[#F0E2E2] cursor-pointer"
                   >
                     <LogOut size={17} />
                     Cerrar sesión
                   </button>
-
                 </div>
               ) : (
                 <div className="grid grid-cols-2 gap-3">
-
                   <Link
                     to="/login-cliente"
                     onClick={cerrarMenu}
@@ -385,15 +345,11 @@ const Navbar = () => {
                     <UserPlus size={15} />
                     Registrarse
                   </Link>
-
                 </div>
               )}
-
             </div>
-
           </div>
         )}
-
       </nav>
     </header>
   );
