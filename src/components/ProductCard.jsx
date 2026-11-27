@@ -1,10 +1,13 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
+
 import {
   ShoppingCart,
   Tag,
   ZoomIn,
   CheckCircle2,
   AlertCircle,
+  ArrowUpRight,
 } from "lucide-react";
 
 import ImageModal from "./ImageModal";
@@ -109,7 +112,6 @@ const ProductCard = ({ producto }) => {
   };
 
   const estadoStock = obtenerEstadoStock();
-  const IconoStock = estadoStock.icono;
 
   // =====================================================
   // AGREGAR AL CARRITO
@@ -126,11 +128,13 @@ const ProductCard = ({ producto }) => {
       {/* =====================================================
           TARJETA DEL PRODUCTO
       ====================================================== */}
+
       <article className="group relative flex h-full flex-col overflow-hidden rounded-[18px] border border-[#E8E0D7] bg-white shadow-[0_3px_12px_rgba(41,37,34,0.035)] transition-all duration-300 hover:-translate-y-1 hover:border-[#D5C7B8] hover:shadow-[0_12px_30px_rgba(41,37,34,0.09)]">
 
         {/* =====================================================
             IMAGEN DEL PRODUCTO
         ====================================================== */}
+
         <div className="relative overflow-hidden bg-[#F3EEE7]">
 
           <button
@@ -155,7 +159,8 @@ const ProductCard = ({ producto }) => {
               }}
             />
 
-            {/* Indicador para ampliar */}
+            {/* INDICADOR PARA AMPLIAR */}
+
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#292522]/0 opacity-0 transition-all duration-300 group-hover:bg-[#292522]/[0.08] group-hover:opacity-100">
 
               <span className="inline-flex translate-y-2 items-center gap-2 rounded-full border border-white/40 bg-[#292522]/75 px-3 py-2 text-[10px] font-medium text-white opacity-0 shadow-lg backdrop-blur-sm transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
@@ -167,7 +172,8 @@ const ProductCard = ({ producto }) => {
 
           </button>
 
-          {/* Insignia de oferta */}
+          {/* INSIGNIA DE OFERTA */}
+
           {esOferta && (
             <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-[#702D40] px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.1em] text-white shadow-sm">
 
@@ -189,9 +195,11 @@ const ProductCard = ({ producto }) => {
         {/* =====================================================
             INFORMACIÓN DEL PRODUCTO
         ====================================================== */}
+
         <div className="flex flex-1 flex-col p-3.5 sm:p-4">
 
-          {/* Categoría e inventario */}
+          {/* CATEGORÍA E INVENTARIO */}
+
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
 
             <span className="text-[9px] font-semibold uppercase tracking-[0.15em] text-[#9A9087]">
@@ -202,6 +210,7 @@ const ProductCard = ({ producto }) => {
               className={`inline-flex items-center gap-1 text-[9px] font-medium ${estadoStock.clase}`}
               title={estadoStock.texto}
             >
+
               <span
                 className={`h-1.5 w-1.5 shrink-0 rounded-full ${estadoStock.punto}`}
               />
@@ -209,13 +218,15 @@ const ProductCard = ({ producto }) => {
               {sinStock
                 ? "Agotado"
                 : stockBajo
-                  ? `Pocas unidades`
+                  ? "Pocas unidades"
                   : "Disponible"}
+
             </span>
 
           </div>
 
-          {/* Nombre */}
+          {/* NOMBRE */}
+
           <h3
             title={nombre}
             className="min-h-[40px] line-clamp-2 text-sm font-semibold leading-5 text-[#292522] transition-colors group-hover:text-[#702D40] sm:text-[14px]"
@@ -223,7 +234,22 @@ const ProductCard = ({ producto }) => {
             {nombre}
           </h3>
 
-          {/* Cantidad de stock */}
+          {/* ACCESO AL DETALLE */}
+
+          <Link
+            to={`/productos/${producto.id}`}
+            className="mt-2 inline-flex w-fit items-center gap-1 text-[9px] font-semibold uppercase tracking-[0.08em] text-[#702D40] transition-colors hover:text-[#292522]"
+            aria-label={`Ver detalles de ${nombre}`}
+          >
+
+            Ver detalles
+
+            <ArrowUpRight size={12} />
+
+          </Link>
+
+          {/* CANTIDAD DE STOCK */}
+
           {!sinStock && (
             <p className="mt-1 text-[10px] text-[#9A9087]">
               {stockBajo
@@ -235,6 +261,7 @@ const ProductCard = ({ producto }) => {
           {/* =====================================================
               PRECIO
           ====================================================== */}
+
           <div className="mt-4 flex min-h-[55px] items-end justify-between gap-2">
 
             {esOferta ? (
@@ -257,6 +284,7 @@ const ProductCard = ({ producto }) => {
               </div>
             ) : (
               <div>
+
                 <p className="text-[9px] font-medium uppercase tracking-[0.1em] text-[#9A9087]">
                   Precio
                 </p>
@@ -264,6 +292,7 @@ const ProductCard = ({ producto }) => {
                 <p className="mt-0.5 text-lg font-bold tracking-tight text-[#292522] sm:text-xl">
                   {formatearPrecio(precioOriginal)}
                 </p>
+
               </div>
             )}
 
@@ -272,6 +301,7 @@ const ProductCard = ({ producto }) => {
           {/* =====================================================
               BOTÓN DE COMPRA
           ====================================================== */}
+
           <button
             type="button"
             onClick={handleAgregarCarrito}
@@ -305,6 +335,7 @@ const ProductCard = ({ producto }) => {
       {/* =====================================================
           MODAL DE IMAGEN AMPLIADA
       ====================================================== */}
+
       <ImageModal
         isOpen={modalAbierto}
         onClose={() => setModalAbierto(false)}
