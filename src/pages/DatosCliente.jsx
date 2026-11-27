@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useLayoutEffect } from "react";
 import { Link } from "react-router-dom";
 
 import {
@@ -127,6 +127,25 @@ const DatosCliente = () => {
   const [compraFinalizada, setCompraFinalizada] = useState(
     obtenerCompraFinalizada
   );
+
+  // Al confirmar los datos del cliente invitado,
+  // regresar al inicio para mostrar el resumen de compra.
+  useLayoutEffect(() => {
+    if (
+      !esClienteAutenticado &&
+      datosConfirmados &&
+      !compraFinalizada
+    ) {
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth",
+      });
+    }
+  }, [
+    datosConfirmados,
+    esClienteAutenticado,
+    compraFinalizada,
+  ]);
 
   // =====================================================
   // CARGAR DATOS DEL CLIENTE
