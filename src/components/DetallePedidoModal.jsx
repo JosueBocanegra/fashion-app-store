@@ -51,6 +51,12 @@ const DetallePedidoModal = ({ pedido, onClose }) => {
     (paso) => paso.estado === pedido.estado
   );
 
+  // Porcentaje de avance de la línea de seguimiento.
+  const progreso = Math.max(
+    0,
+    Math.min(indiceActual, PASOS.length - 1)
+  ) / (PASOS.length - 1) * 100;
+
   // =====================================================
   // FORMATEAR FECHA
   // =====================================================
@@ -95,8 +101,6 @@ const DetallePedidoModal = ({ pedido, onClose }) => {
 
         <header className="relative flex items-start justify-between gap-4 overflow-hidden bg-[#702D40] px-5 py-5 text-white sm:px-7 sm:py-6">
 
-          {/* DECORACIÓN */}
-
           <div className="pointer-events-none absolute -right-16 -top-24 h-52 w-52 rounded-full border border-white/10" />
 
           <div className="relative z-10 min-w-0">
@@ -139,12 +143,12 @@ const DetallePedidoModal = ({ pedido, onClose }) => {
         <div className="space-y-7 overflow-y-auto p-5 sm:p-7">
 
           {/* =====================================================
-              SEGUIMIENTO
+              SEGUIMIENTO DEL PEDIDO
           ====================================================== */}
 
           <section>
 
-            <div className="mb-4">
+            <div className="mb-6">
 
               <p className="mb-1 text-[9px] font-semibold uppercase tracking-[0.18em] text-[#702D40]">
                 Estado de tu compra
@@ -154,63 +158,106 @@ const DetallePedidoModal = ({ pedido, onClose }) => {
                 Seguimiento del pedido
               </h3>
 
+              <p className="mt-1 text-[10px] text-[#9A9087]">
+                Consulta el progreso de tu compra.
+              </p>
+
             </div>
 
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {/* LÍNEA DE PROGRESO CON CÍRCULOS */}
 
-              {PASOS.map((paso, index) => {
-                const Icono = paso.icon;
+            <div className="relative px-1 pt-1">
 
-                const completado = index <= indiceActual;
-                const esActual = index === indiceActual;
+              {/* LÍNEA DE FONDO */}
 
-                return (
-                  <div
-                    key={paso.estado}
-                    className={`rounded-xl border p-3 text-center transition-colors sm:p-4 ${
-                      esActual
-                        ? "border-[#702D40]/30 bg-[#702D40]/5"
-                        : completado
-                        ? "border-[#E6DED4] bg-[#FBF9F6]"
-                        : "border-[#EEE8E0] bg-white"
-                    }`}
-                  >
+              <div
+                aria-hidden="true"
+                className="absolute left-[12.5%] right-[12.5%] top-[22px] h-[2px] rounded-full bg-[#E8E2DA]"
+              >
 
-                    <div
-                      className={`mx-auto mb-2 flex h-9 w-9 items-center justify-center rounded-full ${
-                        completado
-                          ? "bg-[#702D40] text-white"
-                          : "bg-[#F0EBE5] text-[#AAA198]"
-                      } ${
-                        esActual
-                          ? "ring-2 ring-[#702D40]/20 ring-offset-2"
-                          : ""
-                      }`}
+                {/* PROGRESO COMPLETADO */}
+
+                <div
+                  className="h-full rounded-full bg-[#702D40] transition-all duration-500"
+                  style={{
+                    width: `${progreso}%`,
+                  }}
+                />
+
+              </div>
+
+              {/* ETAPAS */}
+
+              <ol
+                aria-label="Etapas del seguimiento del pedido"
+                className="relative z-10 grid grid-cols-4"
+              >
+
+                {PASOS.map((paso, index) => {
+                  const Icono = paso.icon;
+
+                  const completado = index <= indiceActual;
+                  const esActual = index === indiceActual;
+
+                  return (
+                    <li
+                      key={paso.estado}
+                      aria-current={esActual ? "step" : undefined}
+                      className="flex min-w-0 flex-col items-center text-center"
                     >
-                      <Icono size={17} />
-                    </div>
 
-                    <p
-                      className={`text-[10px] leading-4 ${
-                        esActual
-                          ? "font-bold text-[#702D40]"
-                          : completado
-                          ? "font-semibold text-[#514840]"
-                          : "font-medium text-[#AAA198]"
-                      }`}
-                    >
-                      {paso.label}
-                    </p>
+                      {/* CÍRCULO */}
 
-                    {esActual && (
-                      <p className="mt-1 text-[8px] font-bold uppercase tracking-[0.1em] text-[#702D40]">
-                        Estado actual
+                      <div
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 transition-all duration-300 ${
+                          completado
+                            ? "border-[#702D40] bg-[#702D40] text-white"
+                            : "border-[#E2DCD4] bg-[#F5F1EB] text-[#AAA198]"
+                        } ${
+                          esActual
+                            ? "ring-4 ring-[#702D40]/10"
+                            : ""
+                        }`}
+                      >
+
+                        <Icono
+                          size={16}
+                          strokeWidth={2}
+                        />
+
+                      </div>
+
+                      {/* ETIQUETA */}
+
+                      <p
+                        className={`mt-3 max-w-full px-0.5 text-[9px] leading-4 sm:text-[10px] ${
+                          esActual
+                            ? "font-bold text-[#702D40]"
+                            : completado
+                            ? "font-semibold text-[#514840]"
+                            : "font-medium text-[#A49A90]"
+                        }`}
+                      >
+                        {paso.label}
                       </p>
-                    )}
 
-                  </div>
-                );
-              })}
+                      {/* INDICADOR DEL ESTADO ACTUAL */}
+
+                      {esActual ? (
+                        <span className="mt-1 text-[7px] font-bold uppercase tracking-[0.08em] text-[#702D40] sm:text-[8px]">
+                          Actual
+                        </span>
+                      ) : (
+                        <span className="mt-1 text-[7px] text-transparent sm:text-[8px]">
+                          -
+                        </span>
+                      )}
+
+                    </li>
+                  );
+                })}
+
+              </ol>
 
             </div>
 
