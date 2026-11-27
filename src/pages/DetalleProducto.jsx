@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
@@ -107,7 +108,7 @@ const DetalleProducto = () => {
   }, [id]);
 
   // =====================================================
-  // INFORMACIÓN DEL PRODUCTO
+  // INFORMACIÓN INTERNA DEL PRODUCTO
   // =====================================================
 
   const stockRegistrado = Number(producto?.stock ?? 0);
@@ -154,7 +155,7 @@ const DetalleProducto = () => {
   );
 
   // =====================================================
-  // AJUSTAR CANTIDAD SEGÚN EL STOCK DISPONIBLE
+  // AJUSTAR CANTIDAD SEGÚN DISPONIBILIDAD
   // =====================================================
 
   useEffect(() => {
@@ -171,31 +172,24 @@ const DetalleProducto = () => {
   }, [unidadesDisponibles]);
 
   // =====================================================
-  // ESTADO VISUAL DEL INVENTARIO
+  // ESTADO DE DISPONIBILIDAD
   // =====================================================
 
-  const estadoStock = sinStock
+  const estadoDisponibilidad = sinStock
     ? {
         texto: "Producto agotado",
         icono: AlertCircle,
         color: "text-[#923E45]",
         fondo: "bg-[#923E45]/10",
       }
-    : stockDisponible <= 5
-      ? {
-          texto: "Pocas unidades disponibles",
-          icono: AlertCircle,
-          color: "text-[#906A2E]",
-          fondo: "bg-[#A47A3F]/10",
-        }
-      : {
-          texto: "Disponible",
-          icono: CheckCircle2,
-          color: "text-[#667B69]",
-          fondo: "bg-[#667B69]/10",
-        };
+    : {
+        texto: "Disponible para comprar",
+        icono: CheckCircle2,
+        color: "text-[#667B69]",
+        fondo: "bg-[#667B69]/10",
+      };
 
-  const IconoStock = estadoStock.icono;
+  const IconoDisponibilidad = estadoDisponibilidad.icono;
 
   // =====================================================
   // MODIFICAR CANTIDAD
@@ -330,9 +324,7 @@ const DetalleProducto = () => {
 
       <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-10">
 
-        {/* =====================================================
-            NAVEGACIÓN
-        ====================================================== */}
+        {/* NAVEGACIÓN */}
 
         <nav
           aria-label="Navegación de producto"
@@ -363,15 +355,11 @@ const DetalleProducto = () => {
 
         </nav>
 
-        {/* =====================================================
-            CONTENIDO DEL PRODUCTO
-        ====================================================== */}
+        {/* CONTENIDO DEL PRODUCTO */}
 
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-2 lg:gap-12">
 
-          {/* =====================================================
-              IMAGEN
-          ====================================================== */}
+          {/* IMAGEN */}
 
           <section className="overflow-hidden rounded-[22px] border border-[#E6DED4] bg-white p-3 shadow-[0_5px_20px_rgba(41,37,34,0.04)] sm:p-5">
 
@@ -413,16 +401,14 @@ const DetalleProducto = () => {
               <Package size={13} />
 
               <span>
-                Información correspondiente al producto seleccionado
+                Descubre todos los detalles de esta prenda
               </span>
 
             </div>
 
           </section>
 
-          {/* =====================================================
-              INFORMACIÓN Y COMPRA
-          ====================================================== */}
+          {/* INFORMACIÓN Y COMPRA */}
 
           <section className="flex flex-col">
 
@@ -448,15 +434,7 @@ const DetalleProducto = () => {
               {nombre}
             </h1>
 
-            {/* ID DEL PRODUCTO */}
-
-            <p className="mt-3 text-[10px] text-[#A49A90]">
-              Código del producto: {producto.id}
-            </p>
-
-            {/* =====================================================
-                PRECIO
-            ====================================================== */}
+            {/* PRECIO */}
 
             <div className="mt-7 border-y border-[#D8CFC4] py-6">
 
@@ -504,39 +482,23 @@ const DetalleProducto = () => {
 
             </div>
 
-            {/* =====================================================
-                DISPONIBILIDAD
-            ====================================================== */}
+            {/* DISPONIBILIDAD GENERAL */}
 
             <div className="mt-6">
 
-              <div className={`inline-flex items-center gap-2 rounded-full px-3 py-2 ${estadoStock.fondo} ${estadoStock.color}`}>
+              <div className={`inline-flex items-center gap-2 rounded-full px-3 py-2 ${estadoDisponibilidad.fondo} ${estadoDisponibilidad.color}`}>
 
-                <IconoStock size={15} />
+                <IconoDisponibilidad size={15} />
 
                 <span className="text-[10px] font-semibold">
-                  {estadoStock.texto}
-                </span>
-
-              </div>
-
-              <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-[10px] text-[#827970]">
-
-                <span>
-                  Stock registrado: {stockDisponible}
-                </span>
-
-                <span>
-                  En tu carrito: {cantidadEnCarrito}
+                  {estadoDisponibilidad.texto}
                 </span>
 
               </div>
 
             </div>
 
-            {/* =====================================================
-                INFORMACIÓN DEL PRODUCTO
-            ====================================================== */}
+            {/* INFORMACIÓN COMERCIAL */}
 
             <div className="mt-7 rounded-xl border border-[#E6DED4] bg-white/70 p-4 sm:p-5">
 
@@ -561,35 +523,13 @@ const DetalleProducto = () => {
                 <div>
 
                   <p className="text-[9px] font-medium uppercase tracking-[0.1em] text-[#9A9087]">
-                    Identificador
-                  </p>
-
-                  <p className="mt-1 text-xs font-semibold text-[#514840]">
-                    #{producto.id}
-                  </p>
-
-                </div>
-
-                <div>
-
-                  <p className="text-[9px] font-medium uppercase tracking-[0.1em] text-[#9A9087]">
-                    Disponibilidad
-                  </p>
-
-                  <p className={`mt-1 text-xs font-semibold ${estadoStock.color}`}>
-                    {sinStock ? "Agotado" : "Disponible"}
-                  </p>
-
-                </div>
-
-                <div>
-
-                  <p className="text-[9px] font-medium uppercase tracking-[0.1em] text-[#9A9087]">
                     Promoción
                   </p>
 
                   <p className="mt-1 text-xs font-semibold text-[#514840]">
-                    {tieneDescuento ? `${descuento}% de descuento` : "Sin descuento"}
+                    {tieneDescuento
+                      ? `${descuento}% de descuento`
+                      : "Sin descuento"}
                   </p>
 
                 </div>
@@ -598,9 +538,7 @@ const DetalleProducto = () => {
 
             </div>
 
-            {/* =====================================================
-                SELECTOR DE CANTIDAD
-            ====================================================== */}
+            {/* SELECTOR DE CANTIDAD */}
 
             <div className="mt-7">
 
@@ -612,7 +550,7 @@ const DetalleProducto = () => {
 
                 <p className="text-[10px] text-[#9A9087]">
                   {unidadesDisponibles > 0
-                    ? `${unidadesDisponibles} unidades disponibles para agregar`
+                    ? "Selecciona cuántas unidades deseas agregar"
                     : "No hay unidades adicionales disponibles"}
                 </p>
 
@@ -650,9 +588,7 @@ const DetalleProducto = () => {
 
             </div>
 
-            {/* =====================================================
-                BOTÓN AGREGAR AL CARRITO
-            ====================================================== */}
+            {/* AGREGAR AL CARRITO */}
 
             <button
               type="button"
@@ -666,7 +602,7 @@ const DetalleProducto = () => {
               {sinStock
                 ? "Producto agotado"
                 : unidadesDisponibles <= 0
-                  ? "Stock completo en tu carrito"
+                  ? "No disponible para agregar"
                   : "Agregar al carrito"}
 
             </button>

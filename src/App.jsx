@@ -1,3 +1,6 @@
+
+import { useLayoutEffect } from "react";
+
 import {
   BrowserRouter as Router,
   Routes,
@@ -44,7 +47,6 @@ function PublicLayout() {
 
           <Route path="/productos" element={<Productos />} />
 
-          {/* DETALLE INDIVIDUAL DEL PRODUCTO */}
           <Route
             path="/productos/:id"
             element={<DetalleProducto />}
@@ -94,6 +96,11 @@ function AppContent() {
   const location = useLocation();
 
   const isAdmin = location.pathname.startsWith("/admin");
+
+  // Al cambiar de ruta, mostrar la nueva página desde arriba.
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location.pathname]);
 
   if (isAdmin) {
     return (
