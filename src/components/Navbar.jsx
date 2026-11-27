@@ -22,22 +22,10 @@ import {
 } from "../services/publicidadService";
 
 const enlacesNavegacion = [
-  {
-    nombre: "Inicio",
-    ruta: "/",
-  },
-  {
-    nombre: "Nosotros",
-    ruta: "/about",
-  },
-  {
-    nombre: "Productos",
-    ruta: "/productos",
-  },
-  {
-    nombre: "Contacto",
-    ruta: "/contacto",
-  },
+  { nombre: "Inicio", ruta: "/" },
+  { nombre: "Nosotros", ruta: "/about" },
+  { nombre: "Productos", ruta: "/productos" },
+  { nombre: "Contacto", ruta: "/contacto" },
 ];
 
 const Navbar = () => {
@@ -165,7 +153,7 @@ const Navbar = () => {
   );
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-[#E5DDD3] bg-[#F5F1EB]/95 backdrop-blur-md">
+    <header className="sticky top-0 z-50 w-full border-b border-[#D8CFC4] bg-[#EAE2D8]/95 backdrop-blur-md">
 
       {/* =====================================================
           NAVEGACIÓN PRINCIPAL
@@ -177,16 +165,13 @@ const Navbar = () => {
 
         <div className="flex h-[72px] items-center justify-between gap-4 lg:h-[82px]">
 
-          {/* =====================================================
-              LOGOTIPO
-          ====================================================== */}
+          {/* LOGOTIPO */}
           <Link
             to="/"
             onClick={cerrarMenu}
             aria-label="Fashion Store - Inicio"
             className="flex min-w-0 shrink-0 items-center"
           >
-
             {logoTienda ? (
               <img
                 src={logoTienda}
@@ -202,19 +187,14 @@ const Navbar = () => {
                 </span>
               </span>
             )}
-
           </Link>
 
-          {/* =====================================================
-              MENÚ DE ESCRITORIO
-          ====================================================== */}
+          {/* MENÚ DE ESCRITORIO */}
           <div className="hidden h-full items-center justify-center gap-7 lg:flex xl:gap-10">
             {renderEnlaces()}
           </div>
 
-          {/* =====================================================
-              ACCIONES DEL USUARIO
-          ====================================================== */}
+          {/* ACCIONES DEL USUARIO */}
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
 
             {/* Carrito */}
@@ -222,7 +202,7 @@ const Navbar = () => {
               to="/carrito"
               aria-label={`Carrito de compras, ${cantidadProductos} productos`}
               title="Mi carrito"
-              className="group relative flex h-10 w-10 items-center justify-center rounded-full text-[#39332E] transition-colors hover:bg-[#EAE2D8] hover:text-[#702D40]"
+              className="group relative flex h-10 w-10 items-center justify-center rounded-full text-[#39332E] transition-colors hover:bg-[#F5F1EB] hover:text-[#702D40]"
             >
               <ShoppingCart
                 size={20}
@@ -230,7 +210,7 @@ const Navbar = () => {
               />
 
               {cantidadProductos > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 flex min-h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-[#F5F1EB] bg-[#702D40] px-1 text-[9px] font-bold text-white">
+                <span className="absolute -right-0.5 -top-0.5 flex min-h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-[#EAE2D8] bg-[#702D40] px-1 text-[9px] font-bold text-white">
                   {cantidadProductos > 99
                     ? "99+"
                     : cantidadProductos}
@@ -238,14 +218,14 @@ const Navbar = () => {
               )}
             </Link>
 
-            <span className="hidden h-6 w-px bg-[#D8CFC4] sm:block" />
+            <span className="hidden h-6 w-px bg-[#D2C6B8] sm:block" />
 
-            {/* Cuenta de cliente */}
+            {/* CUENTA DE CLIENTE */}
             {autenticado ? (
               <div className="hidden items-center gap-3 sm:flex">
 
                 <div className="hidden text-right xl:block">
-                  <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-[#9A9087]">
+                  <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-[#827970]">
                     Bienvenido
                   </p>
 
@@ -257,7 +237,7 @@ const Navbar = () => {
                 <Link
                   to="/mis-pedidos"
                   title="Consultar mis pedidos"
-                  className="flex h-10 items-center gap-2 rounded-full border border-[#D8CFC4] px-3 text-[10px] font-semibold text-[#514840] transition-colors hover:border-[#702D40] hover:bg-white hover:text-[#702D40]"
+                  className="flex h-10 items-center gap-2 rounded-full border border-[#D2C6B8] px-3 text-[10px] font-semibold text-[#514840] transition-colors hover:border-[#702D40] hover:bg-[#F5F1EB] hover:text-[#702D40]"
                 >
                   <PackageCheck size={17} />
 
@@ -283,7 +263,7 @@ const Navbar = () => {
                 <Link
                   to="/login-cliente"
                   title="Iniciar sesión"
-                  className="inline-flex h-10 items-center gap-2 rounded-full px-3 text-[10px] font-semibold text-[#514840] transition-colors hover:bg-[#EAE2D8] hover:text-[#702D40]"
+                  className="inline-flex h-10 items-center gap-2 rounded-full px-3 text-[10px] font-semibold text-[#514840] transition-colors hover:bg-[#F5F1EB] hover:text-[#702D40]"
                 >
                   <UserRound size={18} strokeWidth={1.6} />
 
@@ -302,7 +282,7 @@ const Navbar = () => {
               </div>
             )}
 
-            {/* Botón de menú móvil */}
+            {/* BOTÓN DE MENÚ MÓVIL */}
             <button
               type="button"
               onClick={() => setIsOpen((actual) => !actual)}
@@ -312,7 +292,7 @@ const Navbar = () => {
                   : "Abrir menú de navegación"
               }
               aria-expanded={isOpen}
-              className="flex h-10 w-10 items-center justify-center rounded-full text-[#292522] transition-colors hover:bg-[#EAE2D8] lg:hidden"
+              className="flex h-10 w-10 items-center justify-center rounded-full text-[#292522] transition-colors hover:bg-[#F5F1EB] lg:hidden"
             >
               {isOpen ? (
                 <X size={21} strokeWidth={1.7} />
@@ -329,20 +309,20 @@ const Navbar = () => {
             MENÚ MÓVIL
         ====================================================== */}
         {isOpen && (
-          <div className="border-t border-[#E5DDD3] pb-5 pt-4 lg:hidden">
+          <div className="border-t border-[#D8CFC4] pb-5 pt-4 lg:hidden">
 
             <div className="flex flex-col gap-1">
               {renderEnlaces(true)}
             </div>
 
-            {/* Accesos al cliente */}
-            <div className="mt-4 border-t border-[#E5DDD3] pt-4">
+            {/* ACCESOS DEL CLIENTE */}
+            <div className="mt-4 border-t border-[#D8CFC4] pt-4">
 
               {autenticado ? (
                 <div className="space-y-2">
 
                   <div className="mb-3 px-4">
-                    <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-[#9A9087]">
+                    <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-[#827970]">
                       Sesión iniciada
                     </p>
 
@@ -391,7 +371,7 @@ const Navbar = () => {
                   <Link
                     to="/login-cliente"
                     onClick={cerrarMenu}
-                    className="flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#D8CFC4] px-3 text-[10px] font-semibold text-[#514840] transition-colors hover:border-[#702D40] hover:text-[#702D40]"
+                    className="flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#D2C6B8] px-3 text-[10px] font-semibold text-[#514840] transition-colors hover:border-[#702D40] hover:bg-[#F5F1EB] hover:text-[#702D40]"
                   >
                     <LogIn size={15} />
                     Iniciar sesión
