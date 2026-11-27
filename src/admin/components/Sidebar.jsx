@@ -162,14 +162,12 @@ const Sidebar = ({ isOpen = false, onClose = () => {} }) => {
         <div className="px-6 py-6 border-b border-white/10">
           <div className="flex items-center justify-between min-h-12">
             {logoTienda ? (
-              <div className="flex h-12 w-[190px] items-center justify-start overflow-hidden rounded-lg bg-white/5 px-2">
-                <img
-                  src={logoTienda}
-                  alt="Fashion Store"
-                  className="max-h-10 max-w-full object-contain"
-                  onError={() => setLogoTienda("")}
-                />
-              </div>
+              <img
+                src={logoTienda}
+                alt="Fashion Store"
+                className="max-w-[170px] max-h-11 object-contain"
+                onError={() => setLogoTienda("")}
+              />
             ) : (
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center">

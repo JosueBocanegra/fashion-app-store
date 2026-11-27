@@ -96,6 +96,7 @@ const PublicidadCarrusel = () => {
   }
 
   const publicidadActual = publicidadesVisibles[indiceActual];
+  const imagenActual = resolverRutaImagen(publicidadActual.imagen);
 
   return (
     <section
@@ -118,18 +119,40 @@ const PublicidadCarrusel = () => {
           flex items-center justify-center
         "
       >
+        {/* Fondo ampliado para rellenar los laterales */}
+        <img
+          key={`fondo-${publicidadActual.id}`}
+          src={imagenActual}
+          alt=""
+          aria-hidden="true"
+          className="
+            absolute inset-0 h-full w-full
+            object-cover scale-110 blur-2xl
+            opacity-50
+          "
+          draggable="false"
+        />
+
+        {/* Capa suave para integrar el fondo */}
+        <div className="absolute inset-0 bg-[#292522]/10" />
+
+        {/* Imagen principal completa */}
         <img
           key={publicidadActual.id}
-          src={resolverRutaImagen(publicidadActual.imagen)}
+          src={imagenActual}
           alt={
             publicidadActual.titulo ||
             publicidadActual.descripcion ||
             "Publicidad de Fashion Store"
           }
-          className="w-full h-full object-contain"
+          className="
+            relative z-10 h-full w-full
+            object-contain
+          "
           draggable="false"
         />
 
+        {/* Controles de navegación */}
         {publicidadesVisibles.length > 1 && (
           <>
             <button
@@ -137,11 +160,12 @@ const PublicidadCarrusel = () => {
               onClick={mostrarAnterior}
               aria-label="Publicidad anterior"
               className="
-                absolute left-3 sm:left-5 top-1/2
+                absolute left-3 sm:left-5 top-1/2 z-20
                 -translate-y-1/2 w-10 h-10 sm:w-12 sm:h-12
-                rounded-full bg-black/35 text-white
+                rounded-full bg-black/40 text-white
                 flex items-center justify-center
-                hover:bg-black/60 transition-colors cursor-pointer
+                hover:bg-black/65 transition-colors
+                cursor-pointer
               "
             >
               <ChevronLeft size={24} />
@@ -152,19 +176,21 @@ const PublicidadCarrusel = () => {
               onClick={mostrarSiguiente}
               aria-label="Publicidad siguiente"
               className="
-                absolute right-3 sm:right-5 top-1/2
+                absolute right-3 sm:right-5 top-1/2 z-20
                 -translate-y-1/2 w-10 h-10 sm:w-12 sm:h-12
-                rounded-full bg-black/35 text-white
+                rounded-full bg-black/40 text-white
                 flex items-center justify-center
-                hover:bg-black/60 transition-colors cursor-pointer
+                hover:bg-black/65 transition-colors
+                cursor-pointer
               "
             >
               <ChevronRight size={24} />
             </button>
 
+            {/* Indicadores */}
             <div
               className="
-                absolute bottom-4 left-0 right-0
+                absolute bottom-4 left-0 right-0 z-20
                 flex justify-center items-center gap-2
               "
             >

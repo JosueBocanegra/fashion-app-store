@@ -230,6 +230,19 @@ const Publicidad = () => {
     return () => window.clearTimeout(temporizador);
   }, [toast]);
 
+
+  // Ocultar automáticamente los mensajes de logotipos.
+  useEffect(() => {
+    if (!mensajeLogo) return;
+
+    const temporizador = window.setTimeout(() => {
+      setMensajeLogo("");
+    }, 3500);
+
+    return () => window.clearTimeout(temporizador);
+  }, [mensajeLogo]);
+
+
   const mostrarNotificacion = (mensaje) => {
     setToast({
       mensaje,

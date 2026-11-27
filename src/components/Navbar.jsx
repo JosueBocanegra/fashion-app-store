@@ -38,6 +38,7 @@ const Navbar = () => {
 
   const navigate = useNavigate();
 
+  // Cargar logotipo dinámico.
   useEffect(() => {
     let componenteActivo = true;
 
@@ -78,16 +79,19 @@ const Navbar = () => {
     };
   }, []);
 
+  // Cerrar sesión.
   const manejarCerrarSesion = () => {
     logout();
     setIsOpen(false);
     navigate("/");
   };
 
+  // Cerrar menú móvil.
   const cerrarMenu = () => {
     setIsOpen(false);
   };
 
+  // Enlaces de navegación.
   const renderEnlaces = (movil = false) => (
     enlacesNavegacion.map((enlace) => (
       <NavLink
@@ -154,14 +158,12 @@ const Navbar = () => {
             className="flex min-w-0 shrink-0 items-center"
           >
             {logoTienda ? (
-              <div className="flex h-12 w-[180px] items-center justify-start sm:w-[220px]">
-                <img
-                  src={logoTienda}
-                  alt="Fashion Store"
-                  className="max-h-11 max-w-full object-contain"
-                  onError={() => setLogoTienda("")}
-                />
-              </div>
+              <img
+                src={logoTienda}
+                alt="Fashion Store"
+                className="max-h-11 max-w-[155px] object-contain sm:max-w-[190px]"
+                onError={() => setLogoTienda("")}
+              />
             ) : (
               <span className="font-serif text-[23px] font-medium tracking-[-0.045em] text-[#292522] sm:text-[27px]">
                 Fashion
@@ -179,6 +181,7 @@ const Navbar = () => {
 
           {/* ACCIONES DEL USUARIO */}
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            {/* Carrito */}
             <Link
               to="/carrito"
               aria-label={`Carrito de compras, ${cantidadProductos} productos`}
@@ -198,6 +201,7 @@ const Navbar = () => {
 
             <span className="hidden h-6 w-px bg-[#D2C6B8] sm:block" />
 
+            {/* CUENTA DE CLIENTE */}
             {autenticado ? (
               <div className="hidden items-center gap-3 sm:flex">
                 <div className="hidden text-right xl:block">
@@ -216,6 +220,7 @@ const Navbar = () => {
                   className="flex h-10 items-center gap-2 rounded-full border border-[#D2C6B8] px-3 text-[10px] font-semibold text-[#514840] transition-colors hover:border-[#702D40] hover:bg-[#F5F1EB] hover:text-[#702D40]"
                 >
                   <PackageCheck size={17} />
+
                   <span className="hidden xl:inline">
                     Mis pedidos
                   </span>
@@ -239,6 +244,7 @@ const Navbar = () => {
                   className="inline-flex h-10 items-center gap-2 rounded-full px-3 text-[10px] font-semibold text-[#514840] transition-colors hover:bg-[#F5F1EB] hover:text-[#702D40]"
                 >
                   <UserRound size={18} strokeWidth={1.6} />
+
                   <span className="hidden xl:inline">
                     Iniciar sesión
                   </span>
@@ -253,7 +259,7 @@ const Navbar = () => {
               </div>
             )}
 
-            {/* MENÚ MÓVIL */}
+            {/* BOTÓN DE MENÚ MÓVIL */}
             <button
               type="button"
               onClick={() => setIsOpen((actual) => !actual)}
@@ -274,12 +280,14 @@ const Navbar = () => {
           </div>
         </div>
 
+        {/* MENÚ MÓVIL */}
         {isOpen && (
           <div className="border-t border-[#D8CFC4] pb-5 pt-4 lg:hidden">
             <div className="flex flex-col gap-1">
               {renderEnlaces(true)}
             </div>
 
+            {/* ACCESOS DEL CLIENTE */}
             <div className="mt-4 border-t border-[#D8CFC4] pt-4">
               {autenticado ? (
                 <div className="space-y-2">
