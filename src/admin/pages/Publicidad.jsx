@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 
 import { publicidadService } from "../services/publicidadService";
+import { productosService } from "../../services/productosService";
 import { convertirImagenOptimizada } from "../../services/imagenService";
 
 import "../styles/modulos.css";
@@ -28,6 +29,7 @@ const formularioInicial = {
   titulo: "",
   descripcion: "",
   imagen: "",
+  enlace: "",
 };
 
 const resolverRutaImagen = (imagen) => {
@@ -101,6 +103,7 @@ const Publicidad = () => {
   // =====================================================
 
   const [publicidades, setPublicidades] = useState([]);
+  const [productosDisponibles, setProductosDisponibles] = useState([]);
 
   const [configuracion, setConfiguracion] = useState({
     logos: [],
@@ -187,14 +190,22 @@ const Publicidad = () => {
       const [
         publicidadesData,
         configuracionData,
+        productosData,
       ] = await Promise.all([
         publicidadService.obtenerPublicidad(),
         publicidadService.obtenerConfiguracionTienda(),
+        productosService.obtenerProductos(),
       ]);
 
       setPublicidades(
         Array.isArray(publicidadesData)
           ? publicidadesData
+          : []
+      );
+
+      setProductosDisponibles(
+        Array.isArray(productosData)
+          ? productosData
           : []
       );
 
@@ -230,7 +241,6 @@ const Publicidad = () => {
     return () => window.clearTimeout(temporizador);
   }, [toast]);
 
-
   // Ocultar automáticamente los mensajes de logotipos.
   useEffect(() => {
     if (!mensajeLogo) return;
@@ -241,7 +251,6 @@ const Publicidad = () => {
 
     return () => window.clearTimeout(temporizador);
   }, [mensajeLogo]);
-
 
   const mostrarNotificacion = (mensaje) => {
     setToast({
@@ -261,6 +270,7 @@ const Publicidad = () => {
       titulo: publicidad.titulo || "",
       descripcion: publicidad.descripcion || "",
       imagen: publicidad.imagen || "",
+      enlace: publicidad.enlace || "",
     });
 
     setImagenPreview(publicidad.imagen || "");
@@ -376,6 +386,7 @@ const Publicidad = () => {
         titulo: `Publicidad ${publicidades.length + 1}`,
         descripcion: "",
         imagen,
+        enlace: "",
         estado: false,
         fechaCreacion: new Date().toISOString(),
       };
@@ -441,6 +452,7 @@ const Publicidad = () => {
 
       descripcion: form.descripcion.trim(),
       imagen: form.imagen,
+      enlace: form.enlace || "",
 
       estado: Boolean(editando.estado),
 
@@ -1647,6 +1659,74 @@ const Publicidad = () => {
 
                     <p className="admin-form-help text-right">
                       {form.descripcion.length}/300 caracteres
+                    </p>
+                  </div>
+
+                  {/* DESTINO DE LA PUBLICIDAD */}
+                  <div className="admin-form-field admin-form-field--full">
+                    <label
+                      htmlFor="publicidad-enlace"
+                      className="admin-form-label"
+                    >
+                      Destino al hacer clic en el banner
+                    </label>
+
+                    <select
+                      id="publicidad-enlace"
+                      name="enlace"
+                      value={form.enlace || ""}
+                      onChange={handleChangePublicidad}
+                      className="admin-field-control"
+                      disabled={guardandoPublicidad}
+                    >
+                      <option value="">
+                        Sin redirección
+                      </option>
+
+                      <option value="/productos">
+                        Catálogo completo
+                      </option>
+
+                      <option value="/productos?categoria=Hombre">
+                        Colección Hombre
+                      </option>
+
+                      <option value="/productos?categoria=Mujer">
+                        Colección Mujer
+                      </option>
+
+                      {Array.from(
+                        new Set(
+                          productosDisponibles
+                            .map((producto) => producto.categoria)
+                            .filter(Boolean)
+                        )
+                      ).map((categoria) => (
+                        <optgroup
+                          key={categoria}
+                          label={`Colección ${categoria}`}
+                        >
+                          {productosDisponibles
+                            .filter(
+                              (producto) =>
+                                producto.categoria === categoria
+                            )
+                            .map((producto) => (
+                              <option
+                                key={producto.id}
+                                value={`/productos/${producto.id}`}
+                              >
+                                {producto.nombre}
+                              </option>
+                            ))}
+                        </optgroup>
+                      ))}
+                    </select>
+
+                    <p className="admin-form-help">
+                      Al hacer clic en el banner, el cliente será dirigido
+                      al destino seleccionado. Puedes dejarlo sin
+                      redirección si lo prefieres.
                     </p>
                   </div>
 

@@ -1,5 +1,6 @@
 
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { publicidadService } from "../services/publicidadService";
 
@@ -13,11 +14,28 @@ const resolverRutaImagen = (imagen) => {
   return `/${imagen.replace(/^\/+/, "")}`;
 };
 
+// Solo permite destinos internos de la tienda.
+const obtenerDestinoInterno = (destino) => {
+  if (typeof destino !== "string") return "";
+
+  const ruta = destino.trim();
+
+  if (!ruta.startsWith("/") || ruta.startsWith("//")) {
+    return "";
+  }
+
+  return ruta;
+};
+
 const PublicidadCarrusel = () => {
   const [publicidades, setPublicidades] = useState([]);
   const [loading, setLoading] = useState(true);
   const [indiceActual, setIndiceActual] = useState(0);
   const [pausado, setPausado] = useState(false);
+
+  // =====================================================
+  // CARGAR PUBLICIDADES
+  // =====================================================
 
   useEffect(() => {
     let componenteActivo = true;
@@ -45,6 +63,10 @@ const PublicidadCarrusel = () => {
     };
   }, []);
 
+  // =====================================================
+  // FILTRAR PUBLICIDADES ACTIVAS
+  // =====================================================
+
   const publicidadesVisibles = useMemo(
     () =>
       publicidades.filter(
@@ -55,6 +77,10 @@ const PublicidadCarrusel = () => {
     [publicidades]
   );
 
+  // =====================================================
+  // CONTROLAR ÍNDICE ACTUAL
+  // =====================================================
+
   useEffect(() => {
     setIndiceActual((actual) =>
       publicidadesVisibles.length === 0
@@ -62,6 +88,10 @@ const PublicidadCarrusel = () => {
         : Math.min(actual, publicidadesVisibles.length - 1)
     );
   }, [publicidadesVisibles.length]);
+
+  // =====================================================
+  // ROTACIÓN AUTOMÁTICA
+  // =====================================================
 
   useEffect(() => {
     if (publicidadesVisibles.length <= 1 || pausado) {
@@ -77,6 +107,10 @@ const PublicidadCarrusel = () => {
     return () => window.clearInterval(intervalo);
   }, [publicidadesVisibles.length, pausado]);
 
+  // =====================================================
+  // NAVEGACIÓN MANUAL
+  // =====================================================
+
   const mostrarAnterior = () => {
     setIndiceActual((actual) =>
       actual === 0
@@ -91,12 +125,32 @@ const PublicidadCarrusel = () => {
     );
   };
 
+  // =====================================================
+  // ESTADOS DE CARGA
+  // =====================================================
+
   if (loading || publicidadesVisibles.length === 0) {
     return null;
   }
 
   const publicidadActual = publicidadesVisibles[indiceActual];
-  const imagenActual = resolverRutaImagen(publicidadActual.imagen);
+
+  const imagenActual = resolverRutaImagen(
+    publicidadActual.imagen
+  );
+
+  const destinoActual = obtenerDestinoInterno(
+    publicidadActual.enlace
+  );
+
+  const nombrePublicidad =
+    publicidadActual.titulo ||
+    publicidadActual.descripcion ||
+    "Publicidad de Fashion Store";
+
+  // =====================================================
+  // RENDERIZADO
+  // =====================================================
 
   return (
     <section
@@ -119,7 +173,7 @@ const PublicidadCarrusel = () => {
           flex items-center justify-center
         "
       >
-        {/* Fondo ampliado para rellenar los laterales */}
+        {/* FONDO AMPLIADO PARA RELLENAR LOS LATERALES */}
         <img
           key={`fondo-${publicidadActual.id}`}
           src={imagenActual}
@@ -133,26 +187,44 @@ const PublicidadCarrusel = () => {
           draggable="false"
         />
 
-        {/* Capa suave para integrar el fondo */}
         <div className="absolute inset-0 bg-[#292522]/10" />
 
-        {/* Imagen principal completa */}
-        <img
-          key={publicidadActual.id}
-          src={imagenActual}
-          alt={
-            publicidadActual.titulo ||
-            publicidadActual.descripcion ||
-            "Publicidad de Fashion Store"
-          }
-          className="
-            relative z-10 h-full w-full
-            object-contain
-          "
-          draggable="false"
-        />
+        {/* IMAGEN PRINCIPAL Y REDIRECCIÓN */}
+        {destinoActual ? (
+          <Link
+            to={destinoActual}
+            aria-label={`Ver contenido de ${nombrePublicidad}`}
+            title="Ver contenido"
+            className="
+              absolute inset-0 z-10 block cursor-pointer
+              focus-visible:outline-none
+              focus-visible:ring-2
+              focus-visible:ring-inset
+              focus-visible:ring-[#D8C5A5]
+            "
+          >
+            <img
+              key={publicidadActual.id}
+              src={imagenActual}
+              alt=""
+              className="h-full w-full object-contain"
+              draggable="false"
+            />
+          </Link>
+        ) : (
+          <img
+            key={publicidadActual.id}
+            src={imagenActual}
+            alt={nombrePublicidad}
+            className="
+              relative z-10 h-full w-full
+              object-contain cursor-default
+            "
+            draggable="false"
+          />
+        )}
 
-        {/* Controles de navegación */}
+        {/* CONTROLES DE NAVEGACIÓN */}
         {publicidadesVisibles.length > 1 && (
           <>
             <button
@@ -187,7 +259,7 @@ const PublicidadCarrusel = () => {
               <ChevronRight size={24} />
             </button>
 
-            {/* Indicadores */}
+            {/* INDICADORES */}
             <div
               className="
                 absolute bottom-4 left-0 right-0 z-20
