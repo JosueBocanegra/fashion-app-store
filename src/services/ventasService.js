@@ -6,6 +6,22 @@ const API_PRODUCTOS = `${API_URL}/productos`;
 const redondearMonto = (monto) =>
   Math.round((monto + Number.EPSILON) * 100) / 100;
 
+export function calcularPrecioFinal(producto) {
+  const precio = Number(producto?.precio);
+
+  if (!Number.isFinite(precio) || precio <= 0) {
+    return null;
+  }
+
+  const descuento = Number(producto.descuento) || 0;
+
+  if (producto.oferta && descuento > 0 && descuento < 100) {
+    return redondearMonto(precio - (precio * descuento) / 100);
+  }
+
+  return redondearMonto(precio);
+}
+
 /**
  * Identifica al cliente que realizará la compra.
  */
@@ -160,9 +176,18 @@ async function verificarStockDisponible(items) {
       );
     }
 
+    const precioServidor = calcularPrecioFinal(producto);
+
+    if (precioServidor === null) {
+      throw new Error(
+        `El precio de ${producto.nombre} no es válido.`
+      );
+    }
+
     inventario.push({
       id: String(producto.id),
       nombre: producto.nombre,
+      precioFinal: precioServidor,
       stockAnterior: stockActual,
       stockNuevo: stockActual - cantidad,
     });
@@ -256,6 +281,13 @@ export async function registrarVenta({
 
   // Verificar que exista stock suficiente antes de continuar.
   const inventario = await verificarStockDisponible(items);
+
+  items.forEach((item) => {
+    const producto = inventario.find((p) => p.id === item.productoId);
+    item.nombre = producto.nombre;
+    item.precioUnitario = producto.precioFinal;
+    item.subtotal = redondearMonto(item.cantidad * producto.precioFinal);
+  });
 
   // Calcular el total a partir de los productos preparados.
   const total = redondearMonto(

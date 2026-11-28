@@ -46,6 +46,11 @@ export const ESTADO_CONFIG = {
     bg: "bg-emerald-50 text-emerald-800 border-emerald-200",
     dot: "bg-emerald-500",
   },
+  [ESTADOS_PEDIDO.CANCELADO]: {
+    label: "Cancelado",
+    bg: "bg-rose-50 text-rose-800 border-rose-200",
+    dot: "bg-rose-500",
+  },
 };
 
 // =====================================================

@@ -1,30 +1,11 @@
+import {
+  ESTADOS_PEDIDO,
+  normalizarEstadoPedido,
+} from "../constants/estadosPedido";
+
 const API_VENTAS = "http://localhost:3001/ventas";
 
-// Estados permitidos según los requisitos del Issue #13
-export const ESTADOS_PEDIDO = {
-  PENDIENTE: "Pendiente",
-  EN_PREPARACION: "En preparación",
-  ENVIADO: "Enviado",
-  ENTREGADO: "Entregado",
-};
-
-/**
- * Normaliza los diferentes nombres o formatos de estado
- * al estándar de 4 estados del requerimiento.
- */
-export function normalizarEstadoPedido(estado) {
-  const str = String(estado || "").trim().toLowerCase();
-  if (str.includes("prep") || str.includes("proceso")) {
-    return ESTADOS_PEDIDO.EN_PREPARACION;
-  }
-  if (str.includes("envi")) {
-    return ESTADOS_PEDIDO.ENVIADO;
-  }
-  if (str.includes("entreg") || str.includes("complet")) {
-    return ESTADOS_PEDIDO.ENTREGADO;
-  }
-  return ESTADOS_PEDIDO.PENDIENTE;
-}
+export { ESTADOS_PEDIDO, normalizarEstadoPedido };
 
 /**
  * Consulta las ventas asociadas al identificador del cliente en sesión.

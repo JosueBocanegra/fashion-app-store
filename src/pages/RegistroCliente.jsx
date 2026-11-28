@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import { registrarCliente } from "../services/authClienteService";
+import { validarNombrePersona } from "../utils/validaciones";
 
 function RegistroCliente() {
   const navigate = useNavigate();
@@ -82,6 +83,15 @@ function RegistroCliente() {
       setError(
         "Nombre, apellido, correo y contraseña son obligatorios."
       );
+      return;
+    }
+
+    const errorNombre =
+      validarNombrePersona(nombre, "El nombre") ||
+      validarNombrePersona(apellido, "El apellido");
+
+    if (errorNombre) {
+      setError(errorNombre);
       return;
     }
 

@@ -7,6 +7,7 @@ import {
   Package,
   CalendarDays,
   ShoppingBag,
+  XCircle,
 } from "lucide-react";
 
 import { ESTADOS_PEDIDO } from "../services/pedidosService";
@@ -46,6 +47,8 @@ const DetallePedidoModal = ({ pedido, onClose }) => {
   if (!pedido) {
     return null;
   }
+
+  const cancelado = pedido.estado === ESTADOS_PEDIDO.CANCELADO;
 
   const indiceActual = PASOS.findIndex(
     (paso) => paso.estado === pedido.estado
@@ -164,8 +167,18 @@ const DetallePedidoModal = ({ pedido, onClose }) => {
 
             </div>
 
-            {/* LÍNEA DE PROGRESO CON CÍRCULOS */}
-
+            {cancelado ? (
+              <div className="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-rose-800">
+                <XCircle size={20} className="mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-xs font-bold">Pedido cancelado</p>
+                  <p className="mt-1 text-[11px] leading-5">
+                    Este pedido fue cancelado por la tienda y no se enviará.
+                    Si tienes dudas, escríbenos desde la página de contacto.
+                  </p>
+                </div>
+              </div>
+            ) : (
             <div className="relative px-1 pt-1">
 
               {/* LÍNEA DE FONDO */}
@@ -260,6 +273,7 @@ const DetallePedidoModal = ({ pedido, onClose }) => {
               </ol>
 
             </div>
+            )}
 
           </section>
 

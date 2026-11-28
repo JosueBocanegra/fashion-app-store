@@ -1,4 +1,6 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
+
+const API_PRODUCTOS = "http://localhost:3001/productos";
 
 const CarritoContext = createContext();
 
@@ -12,6 +14,8 @@ export const CarritoProvider = ({ children }) => {
     localStorage.setItem("carrito", JSON.stringify(carrito));
   }, [carrito]);
 
+  const [avisoCarrito, setAvisoCarrito] = useState("");
+
   const calcularPrecio = (producto) => {
     if (producto.oferta && producto.descuento) {
       return producto.precio - (producto.precio * producto.descuento) / 100;
@@ -19,6 +23,57 @@ export const CarritoProvider = ({ children }) => {
 
     return producto.precio;
   };
+
+  const sincronizarCarrito = useCallback(async () => {
+    let productos;
+
+    try {
+      const respuesta = await fetch(API_PRODUCTOS);
+      if (!respuesta.ok) return;
+      productos = await respuesta.json();
+    } catch {
+      return;
+    }
+
+    if (!Array.isArray(productos)) return;
+
+    setCarrito((carritoActual) => {
+      const cambios = [];
+
+      const actualizado = carritoActual.flatMap((item) => {
+        const producto = productos.find(
+          (p) => String(p.id) === String(item.id)
+        );
+
+        if (!producto || Number(producto.stock) <= 0) {
+          cambios.push(`${item.nombre} ya no está disponible y se quitó del carrito.`);
+          return [];
+        }
+
+        const precioFinal = calcularPrecio(producto);
+        const stock = Number(producto.stock);
+        const cantidad = Math.min(item.cantidad, stock);
+
+        if (precioFinal !== item.precioFinal) {
+          cambios.push(`El precio de ${producto.nombre} se actualizó.`);
+        }
+
+        if (cantidad !== item.cantidad) {
+          cambios.push(`Solo quedan ${stock} unidades de ${producto.nombre}.`);
+        }
+
+        return [{ ...item, ...producto, cantidad, precioFinal }];
+      });
+
+      setAvisoCarrito(cambios.join(" "));
+
+      return actualizado;
+    });
+  }, []);
+
+  useEffect(() => {
+    sincronizarCarrito();
+  }, [sincronizarCarrito]);
 
   const agregarAlCarrito = (producto) => {
     setCarrito((carritoActual) => {
@@ -96,6 +151,9 @@ export const CarritoProvider = ({ children }) => {
         vaciarCarrito,
         cantidadProductos,
         totalCarrito,
+        sincronizarCarrito,
+        avisoCarrito,
+        limpiarAvisoCarrito: () => setAvisoCarrito(""),
       }}
     >
       {children}

@@ -3,6 +3,10 @@ import { useEffect, useMemo, useState } from "react";
 import { productosService } from "../services/productosService";
 import ImageModal from "../../components/ImageModal";
 import AdminPagination from "../components/AdminPagination";
+import {
+  existeDuplicado,
+  validarEnteroNoNegativo,
+} from "../../utils/validaciones";
 import "../styles/modulos.css";
 
 const initialForm = {
@@ -146,18 +150,44 @@ const Productos = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!form.nombre.trim()) {
+    const nombre = form.nombre.trim().replace(/\s+/g, " ");
+
+    if (!nombre) {
       setErrorModal("El nombre del producto es obligatorio.");
       return;
     }
 
-    if (form.precio === "" || Number(form.precio) <= 0) {
+    if (nombre.length < 3 || nombre.length > 80) {
+      setErrorModal("El nombre debe tener entre 3 y 80 caracteres.");
+      return;
+    }
+
+    if (existeDuplicado(productos, "nombre", nombre, editando)) {
+      setErrorModal("Ya existe un producto con ese nombre.");
+      return;
+    }
+
+    const precio = Number(form.precio);
+
+    if (form.precio === "" || !Number.isFinite(precio) || precio <= 0) {
       setErrorModal("El precio debe ser un número válido mayor a 0.");
       return;
     }
 
-    if (form.stock === "" || Number(form.stock) < 0) {
-      setErrorModal("El stock no puede ser un valor negativo.");
+    if (precio > 10000) {
+      setErrorModal("El precio no puede superar S/ 10,000.");
+      return;
+    }
+
+    if (!/^\d+(\.\d{1,2})?$/.test(String(form.precio).trim())) {
+      setErrorModal("El precio admite como máximo 2 decimales.");
+      return;
+    }
+
+    const errorStock = validarEnteroNoNegativo(form.stock, "El stock");
+
+    if (errorStock) {
+      setErrorModal(errorStock);
       return;
     }
 
@@ -177,7 +207,7 @@ const Productos = () => {
     setErrorModal("");
 
     const payload = {
-      nombre: form.nombre.trim(),
+      nombre,
       precio: Number(form.precio),
       categoria: form.categoria,
       stock: Number(form.stock),
@@ -239,6 +269,17 @@ const Productos = () => {
     setErrorEliminar("");
 
     try {
+      const pedidosActivos = await productosService.contarPedidosActivos(
+        productoAEliminar.id
+      );
+
+      if (pedidosActivos > 0) {
+        setErrorEliminar(
+          `No se puede eliminar: el producto está en ${pedidosActivos} pedido(s) sin terminar.`
+        );
+        return;
+      }
+
       await productosService.eliminarProducto(productoAEliminar.id);
 
       const mensaje = `El producto "${productoAEliminar.nombre}" se ha eliminado correctamente.`;
@@ -1068,6 +1109,7 @@ const Productos = () => {
                     onChange={handleChange}
                     required
                     min="0"
+                    step="1"
                     placeholder="10"
                     className="admin-field-control"
                   />
