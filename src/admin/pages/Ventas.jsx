@@ -3,60 +3,18 @@ import { useEffect, useMemo, useState } from "react";
 import { ventasService } from "../services/ventasService";
 import { clientesService } from "../services/clientesService";
 import AdminPagination from "../components/AdminPagination";
+import {
+  ESTADOS_PEDIDO,
+  normalizarEstadoPedido,
+  obtenerTransicionesPermitidas,
+} from "../../constants/estadosPedido";
 import "../styles/modulos.css";
 
 /* =========================================================
    FUNCIONES AUXILIARES
    ========================================================= */
 
-// Conserva los estados históricos, pero normaliza los estados
-// válidos del flujo actual.
-const normalizarEstado = (estado) => {
-  const valor = String(estado || "")
-    .trim()
-    .replace(/\s+/g, " ")
-    .toLocaleLowerCase("es");
-
-  const equivalencias = {
-    pendiente: "Pendiente",
-    "en proceso": "En proceso",
-    completado: "Completado",
-    completada: "Completado",
-    cancelado: "Cancelado",
-    cancelada: "Cancelado",
-
-    // Estados históricos presentes en registros anteriores.
-    "en preparación": "En preparación",
-    "en preparacion": "En preparación",
-    enviado: "Enviado",
-    entregado: "Entregado",
-
-    "sin estado": "Sin estado",
-  };
-
-  return (
-    equivalencias[valor] ||
-    (valor
-      ? valor.charAt(0).toUpperCase() + valor.slice(1)
-      : "Sin estado")
-  );
-};
-
-// Transiciones válidas según las reglas del negocio.
-const obtenerTransicionesPermitidas = (estado) => {
-  const estadoActual = normalizarEstado(estado);
-
-  if (estadoActual === "Pendiente") {
-    return ["En proceso", "Cancelado"];
-  }
-
-  if (estadoActual === "En proceso") {
-    return ["Completado", "Cancelado"];
-  }
-
-  // Completado, Cancelado y estados históricos son finales.
-  return [];
-};
+const normalizarEstado = normalizarEstadoPedido;
 
 const obtenerFechaLocal = (fecha) => {
   const date = new Date(fecha);
@@ -141,29 +99,16 @@ const obtenerNombreCliente = (venta, clientesPorId) => {
   return nombreCompleto || cliente.email || "Cliente sin nombre";
 };
 
-const obtenerClaseEstado = (estado) => {
-  const valor = normalizarEstado(estado);
-
-  if (valor === "Pendiente") {
-    return "admin-pill--pending";
-  }
-
-  if (valor === "En proceso") {
-    return "admin-pill--preparing";
-  }
-
-  if (valor === "Completado" || valor === "Entregado") {
-    return "admin-pill--delivered";
-  }
-
-  if (valor === "Cancelado") {
-    return "admin-pill--cancelled";
-  }
-
-  // Los estados históricos se muestran sin convertirlos
-  // ni permitir que se actualicen desde este módulo.
-  return "admin-pill--unknown";
+const CLASES_ESTADO = {
+  [ESTADOS_PEDIDO.PENDIENTE]: "admin-pill--pending",
+  [ESTADOS_PEDIDO.EN_PREPARACION]: "admin-pill--preparing",
+  [ESTADOS_PEDIDO.ENVIADO]: "admin-pill--shipped",
+  [ESTADOS_PEDIDO.ENTREGADO]: "admin-pill--delivered",
+  [ESTADOS_PEDIDO.CANCELADO]: "admin-pill--cancelled",
 };
+
+const obtenerClaseEstado = (estado) =>
+  CLASES_ESTADO[normalizarEstado(estado)] || "admin-pill--unknown";
 
 /* =========================================================
    COMPONENTE PRINCIPAL
@@ -202,21 +147,25 @@ const Ventas = () => {
     if (!ventaActual) return;
 
     const estadoActual = normalizarEstado(ventaActual.estado);
-    const transicionesPermitidas =
-      obtenerTransicionesPermitidas(estadoActual);
 
-    if (!transicionesPermitidas.includes(nuevoEstado)) {
+    if (!obtenerTransicionesPermitidas(estadoActual).includes(nuevoEstado)) {
       alert("La transición de estado seleccionada no está permitida.");
+      return;
+    }
+
+    if (
+      nuevoEstado === ESTADOS_PEDIDO.CANCELADO &&
+      !window.confirm(
+        "Al cancelar la venta se devolverán las unidades al stock. ¿Continuar?"
+      )
+    ) {
       return;
     }
 
     try {
       setActualizandoEstado(true);
 
-      await ventasService.actualizarEstadoVenta(
-        ventaId,
-        nuevoEstado
-      );
+      await ventasService.cambiarEstadoVenta(ventaId, nuevoEstado);
 
       setVentas((prev) =>
         prev.map((venta) =>
@@ -241,7 +190,7 @@ const Ventas = () => {
         err
       );
 
-      alert("No se pudo actualizar el estado de la venta.");
+      alert(err.message || "No se pudo actualizar el estado de la venta.");
     } finally {
       setActualizandoEstado(false);
     }
@@ -921,11 +870,7 @@ const Ventas = () => {
                             fontSize: "10px",
                           }}
                         >
-                          {["Completado", "Cancelado"].includes(
-                            estadoVentaSeleccionada
-                          )
-                            ? "Este es un estado final. No permite más cambios."
-                            : "Estado de un registro histórico. No permite cambios."}
+                          Este es un estado final. No permite más cambios.
                         </p>
                       </div>
                     )}

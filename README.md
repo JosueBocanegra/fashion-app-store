@@ -63,3 +63,13 @@ Para ejecutar la suite de pruebas automatizadas:
 ```bash
 npm run test:run
 ```
+
+## Estados de los pedidos
+
+Los estados están definidos en `src/constants/estadosPedido.js` y los usan tanto el panel de ventas como "Mis pedidos":
+
+Pendiente → En preparación → Enviado → Entregado. Un pedido se puede cancelar mientras está Pendiente o En preparación, y al cancelarlo se devuelven las unidades al stock. Los registros antiguos con "En proceso" o "Completado" se leen como "En preparación" y "Entregado".
+
+## Limitaciones conocidas
+
+El backend es json-server, así que no tiene lógica propia. Las validaciones, el recálculo de precios y el control de stock se ejecutan en el navegador. Cualquiera que llame a la API directamente puede saltárselas. Las contraseñas se guardan sin cifrar en `db.json` por la misma razón. En un backend real todo esto iría en el servidor.

@@ -2,6 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import {
+  ESTADOS_PEDIDO,
+  normalizarEstadoPedido,
+} from "../../constants/estadosPedido";
+
+import {
   DollarSign,
   Package,
   Users,
@@ -82,39 +87,21 @@ const formatoFecha = (fecha) => {
   }).format(fechaPedido);
 };
 
-// Presentación visual de los estados existentes.
-const obtenerEstiloEstado = (estado) => {
-  const estadoNormalizado = String(
-    estado || "Pendiente"
-  ).trim().toLowerCase();
-
-  switch (estadoNormalizado) {
-    case "en proceso":
-      return {
-        etiqueta: "En proceso",
-        clases: "bg-[#F5F1EB] text-[#705B49] border-[#E5D9CB]",
-      };
-
-    case "completado":
-      return {
-        etiqueta: "Completado",
-        clases: "bg-emerald-50 text-emerald-700 border-emerald-200",
-      };
-
-    case "cancelado":
-      return {
-        etiqueta: "Cancelado",
-        clases: "bg-rose-50 text-rose-700 border-rose-200",
-      };
-
-    case "pendiente":
-    default:
-      return {
-        etiqueta: "Pendiente",
-        clases: "bg-amber-50 text-amber-700 border-amber-200",
-      };
-  }
+const ESTILOS_ESTADO = {
+  [ESTADOS_PEDIDO.PENDIENTE]: "bg-amber-50 text-amber-700 border-amber-200",
+  [ESTADOS_PEDIDO.EN_PREPARACION]: "bg-[#F5F1EB] text-[#705B49] border-[#E5D9CB]",
+  [ESTADOS_PEDIDO.ENVIADO]: "bg-blue-50 text-blue-700 border-blue-200",
+  [ESTADOS_PEDIDO.ENTREGADO]: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  [ESTADOS_PEDIDO.CANCELADO]: "bg-rose-50 text-rose-700 border-rose-200",
 };
+
+const obtenerEstiloEstado = (estado) => {
+  const etiqueta = normalizarEstadoPedido(estado);
+  return { etiqueta, clases: ESTILOS_ESTADO[etiqueta] };
+};
+
+const esVentaValida = (venta) =>
+  normalizarEstadoPedido(venta.estado) !== ESTADOS_PEDIDO.CANCELADO;
 
 // Recupera el nombre del administrador.
 const obtenerNombreAdministrador = () => {
@@ -167,7 +154,9 @@ const Dashboard = () => {
 
   // Cálculos originales de estadísticas.
   const ventasTotales = useMemo(
-    () => ventas.reduce((sum, v) => sum + (v.total || 0), 0),
+    () => ventas
+      .filter(esVentaValida)
+      .reduce((sum, v) => sum + (v.total || 0), 0),
     [ventas]
   );
 
@@ -187,7 +176,7 @@ const Dashboard = () => {
 
     const mapa = {};
 
-    ventas.forEach((v) => {
+    ventas.filter(esVentaValida).forEach((v) => {
       const mes = new Date(v.fecha).getMonth();
       mapa[mes] = (mapa[mes] || 0) + (v.total || 0);
     });
@@ -201,7 +190,7 @@ const Dashboard = () => {
   const productosMasVendidos = useMemo(() => {
     const conteo = {};
 
-    ventas.forEach((v) => {
+    ventas.filter(esVentaValida).forEach((v) => {
       (v.items || []).forEach((item) => {
         const key = item.nombre || item.productoId;
 
