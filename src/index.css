@@ -1,1 +1,28 @@
 @import "tailwindcss";
+
+/* =====================================================
+   COMPORTAMIENTO GLOBAL DE ELEMENTOS INTERACTIVOS
+===================================================== */
+
+/* Cursor de mano para elementos que permiten interacción */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  input[type="button"]:not(:disabled),
+  input[type="submit"]:not(:disabled),
+  input[type="reset"]:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  /* Cursor de prohibido para controles deshabilitados */
+  button:disabled,
+  [role="button"][aria-disabled="true"],
+  input[type="button"]:disabled,
+  input[type="submit"]:disabled,
+  input[type="reset"]:disabled {
+    cursor: not-allowed;
+  }
+}
+
+

@@ -1,9 +1,26 @@
 import { useEffect, useState } from "react";
-import { X, ZoomIn, ZoomOut, ShoppingBag } from "lucide-react";
+import {
+  X,
+  ZoomIn,
+  ZoomOut,
+  ShoppingBag,
+} from "lucide-react";
 
-const ImageModal = ({ isOpen, onClose, imagen, nombre, categoria, precio, descuento, oferta }) => {
+const ImageModal = ({
+  isOpen,
+  onClose,
+  imagen,
+  nombre,
+  categoria,
+  precio,
+  descuento,
+  oferta,
+}) => {
   const [zoomed, setZoomed] = useState(false);
 
+  // =====================================================
+  // TECLA ESC Y BLOQUEO DEL SCROLL
+  // =====================================================
   useEffect(() => {
     if (!isOpen) {
       setZoomed(false);
@@ -15,114 +32,164 @@ const ImageModal = ({ isOpen, onClose, imagen, nombre, categoria, precio, descue
     };
 
     document.body.style.overflow = "hidden";
+
     window.addEventListener("keydown", handleKeyDown);
 
     return () => {
       document.body.style.overflow = "unset";
-      window.removeEventListener("keydown", handleKeyDown);
+
+      window.removeEventListener(
+        "keydown",
+        handleKeyDown
+      );
     };
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
-  const precioFinal = oferta && descuento
-    ? precio - (precio * descuento) / 100
-    : precio;
+  // =====================================================
+  // PRECIO CON DESCUENTO
+  // =====================================================
+  const precioFinal =
+    oferta && descuento
+      ? precio - (precio * descuento) / 100
+      : precio;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/85 backdrop-blur-md transition-all duration-300 animate-[fadeIn_0.2s_ease]"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-[#292522]/80 p-4 backdrop-blur-sm transition-all duration-300 animate-[fadeIn_0.2s_ease] sm:p-6"
       onClick={onClose}
     >
-      {/* Botón flotante cerrar */}
+
+      {/* CERRAR */}
       <button
+        type="button"
         onClick={onClose}
-        className="absolute top-4 right-4 z-10 p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white/80 hover:text-white backdrop-blur-md transition-colors cursor-pointer border border-white/10 shadow-lg"
+        className="absolute right-4 top-4 z-20 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white transition-colors hover:bg-white/20 hover:text-[#D8C5A5] sm:right-6 sm:top-6"
         title="Cerrar (Esc)"
         aria-label="Cerrar modal"
       >
-        <X className="w-6 h-6" />
+        <X size={22} />
       </button>
 
-      {/* Botón flotante zoom */}
+      {/* ZOOM */}
       <button
+        type="button"
         onClick={(e) => {
           e.stopPropagation();
-          setZoomed(!zoomed);
+          setZoomed((actual) => !actual);
         }}
-        className="absolute top-4 right-18 z-10 p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white/80 hover:text-white backdrop-blur-md transition-colors cursor-pointer border border-white/10 shadow-lg hidden sm:flex items-center gap-1.5 text-xs"
-        title={zoomed ? "Reducir" : "Ampliar zoom"}
+        className="absolute right-[70px] top-4 z-20 hidden h-11 items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 text-xs font-medium text-white transition-colors hover:bg-white/20 sm:right-[82px] sm:top-6 sm:flex"
+        title={zoomed ? "Reducir imagen" : "Ampliar zoom"}
+        aria-label={zoomed ? "Reducir imagen" : "Ampliar zoom"}
       >
-        {zoomed ? <ZoomOut className="w-5 h-5" /> : <ZoomIn className="w-5 h-5" />}
-        <span className="pr-1">{zoomed ? "100%" : "Zoom"}</span>
+        {zoomed ? (
+          <ZoomOut size={18} />
+        ) : (
+          <ZoomIn size={18} />
+        )}
+
+        {zoomed ? "Reducir" : "Zoom"}
       </button>
 
-      {/* Contenedor central */}
+      {/* CONTENEDOR PRINCIPAL */}
       <div
-        className="relative max-w-4xl w-full max-h-[92vh] flex flex-col items-center bg-slate-900/90 border border-white/10 rounded-3xl overflow-hidden shadow-2xl"
+        className="relative flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[#D8CFC4] bg-[#F5F1EB] shadow-2xl sm:rounded-[24px]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Cabecera modal */}
-        <div className="w-full px-6 py-4 flex items-center justify-between border-b border-white/10 bg-white/5">
-          <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-lg bg-purple-500/20 text-purple-300 flex items-center justify-center">
-              <ShoppingBag className="w-4 h-4" />
+
+        {/* CABECERA */}
+        <div className="flex w-full items-center justify-between gap-4 border-b border-[#D8CFC4] bg-[#EAE2D8] px-4 py-4 sm:px-6">
+
+          <div className="flex min-w-0 items-center gap-3">
+
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#702D40]/10 text-[#702D40]">
+              <ShoppingBag size={19} />
             </div>
-            <div>
-              <h3 className="text-white font-medium text-base sm:text-lg line-clamp-1">
+
+            <div className="min-w-0">
+              <h3 className="line-clamp-1 text-sm font-semibold text-[#292522] sm:text-base">
                 {nombre || "Detalle del producto"}
               </h3>
+
               {categoria && (
-                <span className="text-xs text-white/50 tracking-wider uppercase">
-                  Categoría: {categoria}
-                </span>
+                <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-[#827970]">
+                  {categoria}
+                </p>
               )}
             </div>
+
           </div>
 
-          {precio && (
-            <div className="text-right">
+          {precio !== undefined && precio !== null && (
+            <div className="shrink-0 text-right">
+
               {oferta && descuento ? (
-                <div className="flex items-baseline gap-2">
-                  <span className="text-xs text-white/40 line-through font-mono">S/{Number(precio).toFixed(2)}</span>
-                  <span className="text-lg font-bold text-pink-400 font-mono">S/{Number(precioFinal).toFixed(2)}</span>
-                </div>
+                <>
+                  <p className="text-[10px] text-[#827970] line-through">
+                    S/{Number(precio).toFixed(2)}
+                  </p>
+
+                  <p className="text-base font-bold text-[#702D40] sm:text-lg">
+                    S/{Number(precioFinal).toFixed(2)}
+                  </p>
+                </>
               ) : (
-                <span className="text-lg font-bold text-white font-mono">S/{Number(precio).toFixed(2)}</span>
+                <p className="text-base font-bold text-[#292522] sm:text-lg">
+                  S/{Number(precio).toFixed(2)}
+                </p>
               )}
+
             </div>
           )}
+
         </div>
 
-        {/* Imagen principal con efecto zoom */}
+        {/* IMAGEN */}
         <div
-          className={`w-full flex-1 min-h-[300px] max-h-[68vh] p-6 flex items-center justify-center overflow-auto bg-gradient-to-b from-slate-900 via-slate-950 to-black select-none ${
+          className={`flex min-h-[280px] max-h-[68vh] w-full flex-1 items-center justify-center overflow-auto bg-[#F5F1EB] p-4 select-none sm:p-7 ${
             zoomed ? "cursor-zoom-out" : "cursor-zoom-in"
           }`}
-          onClick={() => setZoomed(!zoomed)}
+          onClick={() => setZoomed((actual) => !actual)}
         >
+
           <img
             src={imagen}
             alt={nombre}
-            className={`transition-all duration-300 object-contain rounded-xl ${
+            draggable="false"
+            className={`rounded-lg object-contain transition-all duration-300 ${
               zoomed
-                ? "scale-150 max-h-none max-w-none shadow-2xl"
-                : "max-h-[60vh] max-w-full hover:scale-102"
+                ? "max-h-none max-w-none scale-150 shadow-xl"
+                : "max-h-[60vh] max-w-full"
             }`}
             onError={(e) => {
-              e.target.src = `https://via.placeholder.com/600x450/1e293b/ffffff?text=${encodeURIComponent(nombre || "Fashion Store")}`;
+              e.currentTarget.onerror = null;
+
+              e.currentTarget.src =
+                "https://via.placeholder.com/600x450/F5F1EB/827970?text=Fashion+Store";
             }}
           />
+
         </div>
 
-        {/* Barra inferior de ayuda */}
-        <div className="w-full px-6 py-3 bg-white/5 border-t border-white/10 flex items-center justify-between text-xs text-white/50">
-          <span>Haz clic sobre la imagen para alternar el zoom</span>
-          <span className="hidden sm:inline">Presiona ESC para salir</span>
+        {/* PIE DEL MODAL */}
+        <div className="flex w-full items-center justify-between gap-3 border-t border-[#D8CFC4] bg-[#EAE2D8] px-4 py-3 text-[10px] text-[#827970] sm:px-6">
+
+          <span>
+            Haz clic sobre la imagen para alternar el zoom.
+          </span>
+
+          <span className="hidden font-medium sm:inline">
+            Presiona ESC para salir
+          </span>
+
         </div>
+
       </div>
     </div>
   );
 };
 
 export default ImageModal;
+
+

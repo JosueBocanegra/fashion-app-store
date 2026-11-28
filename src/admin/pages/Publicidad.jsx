@@ -16,14 +16,20 @@ import {
 } from "lucide-react";
 
 import { publicidadService } from "../services/publicidadService";
+import { productosService } from "../../services/productosService";
 import { convertirImagenOptimizada } from "../../services/imagenService";
 
 import "../styles/modulos.css";
+
+// =====================================================
+// CONFIGURACIÓN INICIAL
+// =====================================================
 
 const formularioInicial = {
   titulo: "",
   descripcion: "",
   imagen: "",
+  enlace: "",
 };
 
 const resolverRutaImagen = (imagen) => {
@@ -87,9 +93,18 @@ const formatearFecha = (fecha) => {
   });
 };
 
+// =====================================================
+// COMPONENTE PRINCIPAL
+// =====================================================
+
 const Publicidad = () => {
-  // Datos principales
+  // =====================================================
+  // ESTADOS PRINCIPALES
+  // =====================================================
+
   const [publicidades, setPublicidades] = useState([]);
+  const [productosDisponibles, setProductosDisponibles] = useState([]);
+
   const [configuracion, setConfiguracion] = useState({
     logos: [],
     logoActivoId: null,
@@ -98,40 +113,60 @@ const Publicidad = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Formulario de publicidad
+  // =====================================================
+  // ESTADOS DE PUBLICIDAD
+  // =====================================================
+
   const [modalOpen, setModalOpen] = useState(false);
   const [editando, setEditando] = useState(null);
+
   const [form, setForm] = useState(formularioInicial);
   const [imagenPreview, setImagenPreview] = useState("");
+
   const [errorFormulario, setErrorFormulario] = useState("");
-  const [guardandoPublicidad, setGuardandoPublicidad] = useState(false);
+
+  const [guardandoPublicidad, setGuardandoPublicidad] =
+    useState(false);
+
   const [procesandoImagenPublicidad, setProcesandoImagenPublicidad] =
     useState(false);
 
-  // Operaciones de publicidad
   const [actualizandoId, setActualizandoId] = useState(null);
   const [eliminandoId, setEliminandoId] = useState(null);
 
-  // Formulario de logotipos
-  const [nombreLogo, setNombreLogo] = useState("");
-  const [imagenLogo, setImagenLogo] = useState("");
-  const [logoPreview, setLogoPreview] = useState("");
+  // =====================================================
+  // ESTADOS DE LOGOTIPOS
+  // =====================================================
+
+  const [guardandoLogo, setGuardandoLogo] = useState(false);
+
+  const [procesandoImagenLogo, setProcesandoImagenLogo] =
+    useState(false);
+
   const [errorLogo, setErrorLogo] = useState("");
   const [mensajeLogo, setMensajeLogo] = useState("");
-  const [guardandoLogo, setGuardandoLogo] = useState(false);
-  const [procesandoImagenLogo, setProcesandoImagenLogo] = useState(false);
 
-  // Confirmaciones y notificaciones
-  const [confirmacionEliminar, setConfirmacionEliminar] = useState(null);
+  // =====================================================
+  // CONFIRMACIONES Y NOTIFICACIONES
+  // =====================================================
+
+  const [confirmacionEliminar, setConfirmacionEliminar] =
+    useState(null);
+
   const [errorConfirmacion, setErrorConfirmacion] = useState("");
   const [toast, setToast] = useState(null);
+
+  // =====================================================
+  // DATOS DERIVADOS
+  // =====================================================
 
   const logos = Array.isArray(configuracion?.logos)
     ? configuracion.logos
     : [];
 
   const logoActivo = logos.find(
-    (logo) => String(logo.id) === String(configuracion?.logoActivoId)
+    (logo) =>
+      String(logo.id) === String(configuracion?.logoActivoId)
   );
 
   const totalActivas = publicidades.filter((item) =>
@@ -140,22 +175,43 @@ const Publicidad = () => {
 
   const totalInactivas = publicidades.length - totalActivas;
 
-  // Carga inicial
+  const hayOperacionPublicidad =
+    actualizandoId !== null || eliminandoId !== null;
+
+  // =====================================================
+  // CARGAR DATOS
+  // =====================================================
+
   const cargarDatos = async () => {
     setLoading(true);
     setError("");
 
     try {
-      const [publicidadesData, configuracionData] = await Promise.all([
+      const [
+        publicidadesData,
+        configuracionData,
+        productosData,
+      ] = await Promise.all([
         publicidadService.obtenerPublicidad(),
         publicidadService.obtenerConfiguracionTienda(),
+        productosService.obtenerProductos(),
       ]);
 
       setPublicidades(
-        Array.isArray(publicidadesData) ? publicidadesData : []
+        Array.isArray(publicidadesData)
+          ? publicidadesData
+          : []
       );
 
-      setConfiguracion(normalizarConfiguracion(configuracionData));
+      setProductosDisponibles(
+        Array.isArray(productosData)
+          ? productosData
+          : []
+      );
+
+      setConfiguracion(
+        normalizarConfiguracion(configuracionData)
+      );
     } catch (err) {
       console.error("Error cargando publicidad:", err);
 
@@ -171,7 +227,10 @@ const Publicidad = () => {
     cargarDatos();
   }, []);
 
-  // Notificaciones
+  // =====================================================
+  // NOTIFICACIONES
+  // =====================================================
+
   useEffect(() => {
     if (!toast) return;
 
@@ -182,6 +241,17 @@ const Publicidad = () => {
     return () => window.clearTimeout(temporizador);
   }, [toast]);
 
+  // Ocultar automáticamente los mensajes de logotipos.
+  useEffect(() => {
+    if (!mensajeLogo) return;
+
+    const temporizador = window.setTimeout(() => {
+      setMensajeLogo("");
+    }, 3500);
+
+    return () => window.clearTimeout(temporizador);
+  }, [mensajeLogo]);
+
   const mostrarNotificacion = (mensaje) => {
     setToast({
       mensaje,
@@ -189,14 +259,9 @@ const Publicidad = () => {
     });
   };
 
-  // Formulario de publicidad
-  const abrirNuevaPublicidad = () => {
-    setEditando(null);
-    setForm(formularioInicial);
-    setImagenPreview("");
-    setErrorFormulario("");
-    setModalOpen(true);
-  };
+  // =====================================================
+  // PUBLICIDAD: ABRIR Y CERRAR EDICIÓN
+  // =====================================================
 
   const abrirEditarPublicidad = (publicidad) => {
     setEditando(publicidad);
@@ -205,6 +270,7 @@ const Publicidad = () => {
       titulo: publicidad.titulo || "",
       descripcion: publicidad.descripcion || "",
       imagen: publicidad.imagen || "",
+      enlace: publicidad.enlace || "",
     });
 
     setImagenPreview(publicidad.imagen || "");
@@ -213,7 +279,12 @@ const Publicidad = () => {
   };
 
   const cerrarModalPublicidad = () => {
-    if (guardandoPublicidad || procesandoImagenPublicidad) return;
+    if (
+      guardandoPublicidad ||
+      procesandoImagenPublicidad
+    ) {
+      return;
+    }
 
     setModalOpen(false);
     setEditando(null);
@@ -233,7 +304,10 @@ const Publicidad = () => {
     setErrorFormulario("");
   };
 
-  // Seleccionar imagen de publicidad
+  // =====================================================
+  // PUBLICIDAD: CARGAR IMAGEN PARA EDICIÓN
+  // =====================================================
+
   const handleSeleccionarImagenPublicidad = async (e) => {
     const input = e.currentTarget;
     const archivo = input.files?.[0];
@@ -244,11 +318,14 @@ const Publicidad = () => {
     setProcesandoImagenPublicidad(true);
 
     try {
-      const imagen = await convertirImagenOptimizada(archivo, {
-        maxWidth: 1600,
-        maxHeight: 900,
-        quality: 0.82,
-      });
+      const imagen = await convertirImagenOptimizada(
+        archivo,
+        {
+          maxWidth: 1600,
+          maxHeight: 900,
+          quality: 0.82,
+        }
+      );
 
       setForm((prev) => ({
         ...prev,
@@ -256,7 +333,10 @@ const Publicidad = () => {
       }));
 
       setImagenPreview(imagen);
-      mostrarNotificacion("La imagen se procesó correctamente.");
+
+      mostrarNotificacion(
+        "La imagen se procesó correctamente."
+      );
     } catch (err) {
       setErrorFormulario(
         err.message || "No se pudo procesar la imagen."
@@ -267,17 +347,97 @@ const Publicidad = () => {
     }
   };
 
-  // Guardar publicidad
-  const handleGuardarPublicidad = async (e) => {
-    e.preventDefault();
+  // =====================================================
+  // PUBLICIDAD: CARGA DIRECTA
+  // =====================================================
 
-    if (!form.titulo.trim()) {
-      setErrorFormulario("El nombre de la publicidad es obligatorio.");
+  const handleCargarPublicidadDirecta = async (e) => {
+    const input = e.currentTarget;
+    const archivo = input.files?.[0];
+
+    if (!archivo) return;
+
+    if (
+      guardandoPublicidad ||
+      procesandoImagenPublicidad ||
+      hayOperacionPublicidad
+    ) {
+      input.value = "";
       return;
     }
 
+    setError("");
+    setProcesandoImagenPublicidad(true);
+
+    try {
+      // Optimizar imagen antes de enviarla a JSON Server.
+      const imagen = await convertirImagenOptimizada(
+        archivo,
+        {
+          maxWidth: 1600,
+          maxHeight: 900,
+          quality: 0.82,
+        }
+      );
+
+      setGuardandoPublicidad(true);
+
+      const nuevaPublicidad = {
+        titulo: `Publicidad ${publicidades.length + 1}`,
+        descripcion: "",
+        imagen,
+        enlace: "",
+        estado: false,
+        fechaCreacion: new Date().toISOString(),
+      };
+
+      const resultado =
+        await publicidadService.crearPublicidad(
+          nuevaPublicidad
+        );
+
+      setPublicidades((prev) => [
+        ...prev,
+        resultado,
+      ]);
+
+      mostrarNotificacion(
+        "La publicidad se cargó correctamente. Está inactiva."
+      );
+    } catch (err) {
+      console.error("Error cargando publicidad:", err);
+
+      setError(
+        err.message ||
+          "No se pudo cargar la publicidad. Verifica el servidor."
+      );
+    } finally {
+      input.value = "";
+      setProcesandoImagenPublicidad(false);
+      setGuardandoPublicidad(false);
+    }
+  };
+
+  // =====================================================
+  // PUBLICIDAD: GUARDAR EDICIÓN
+  // =====================================================
+
+  const handleGuardarPublicidad = async (e) => {
+    e.preventDefault();
+
+    if (!editando) return;
+
     if (!form.imagen) {
-      setErrorFormulario("Debes seleccionar una imagen.");
+      setErrorFormulario(
+        "Debes seleccionar una imagen."
+      );
+      return;
+    }
+
+    if (
+      guardandoPublicidad ||
+      procesandoImagenPublicidad
+    ) {
       return;
     }
 
@@ -285,62 +445,63 @@ const Publicidad = () => {
     setErrorFormulario("");
 
     const publicidadData = {
-      titulo: form.titulo.trim(),
+      titulo:
+        form.titulo.trim() ||
+        editando.titulo ||
+        "Publicidad",
+
       descripcion: form.descripcion.trim(),
       imagen: form.imagen,
-      estado: editando ? Boolean(editando.estado) : false,
-      fechaCreacion: editando?.fechaCreacion || new Date().toISOString(),
+      enlace: form.enlace || "",
+
+      estado: Boolean(editando.estado),
+
+      fechaCreacion:
+        editando.fechaCreacion ||
+        new Date().toISOString(),
     };
 
     try {
-      if (editando) {
-        const actualizada = await publicidadService.actualizarPublicidad(
+      const actualizada =
+        await publicidadService.actualizarPublicidad(
           editando.id,
           publicidadData
         );
 
-        setPublicidades((prev) =>
-          prev.map((item) =>
-            String(item.id) === String(editando.id)
-              ? actualizada
-              : item
-          )
-        );
-
-        mostrarNotificacion(
-          "La publicidad se actualizó correctamente."
-        );
-      } else {
-        const nueva = await publicidadService.crearPublicidad(
-          publicidadData
-        );
-
-        setPublicidades((prev) => [...prev, nueva]);
-
-        mostrarNotificacion(
-          "La publicidad se registró correctamente. Está inactiva."
-        );
-      }
+      setPublicidades((prev) =>
+        prev.map((item) =>
+          String(item.id) === String(editando.id)
+            ? actualizada
+            : item
+        )
+      );
 
       setModalOpen(false);
       setEditando(null);
       setForm(formularioInicial);
       setImagenPreview("");
       setErrorFormulario("");
+
+      mostrarNotificacion(
+        "La publicidad se actualizó correctamente."
+      );
     } catch (err) {
-      console.error("Error guardando publicidad:", err);
+      console.error("Error actualizando publicidad:", err);
 
       setErrorFormulario(
-        "No se pudo guardar la publicidad. Verifica el servidor."
+        "No se pudo actualizar la publicidad. Verifica el servidor."
       );
     } finally {
       setGuardandoPublicidad(false);
     }
   };
 
-  // Activar y desactivar publicidad
+  // =====================================================
+  // PUBLICIDAD: ACTIVAR Y DESACTIVAR
+  // =====================================================
+
   const handleCambiarEstadoPublicidad = async (publicidad) => {
-    if (actualizandoId !== null || eliminandoId !== null) return;
+    if (hayOperacionPublicidad) return;
 
     const nuevoEstado = !Boolean(publicidad.estado);
 
@@ -373,33 +534,42 @@ const Publicidad = () => {
       );
     } catch (err) {
       console.error("Error cambiando estado:", err);
-      setError("No se pudo cambiar el estado de la publicidad.");
+
+      setError(
+        "No se pudo cambiar el estado de la publicidad."
+      );
     } finally {
       setActualizandoId(null);
     }
   };
 
-  // Guardar configuración de logotipos
+  // =====================================================
+  // LOGOTIPOS: ACTUALIZAR CONFIGURACIÓN
+  // =====================================================
+
   const guardarConfiguracionLogos = async (
     nuevaLista,
     nuevoLogoActivoId
   ) => {
-    const resultado = await publicidadService.actualizarLogos(
-      nuevaLista,
-      nuevoLogoActivoId
-    );
+    const resultado =
+      await publicidadService.actualizarLogos(
+        nuevaLista,
+        nuevoLogoActivoId
+      );
 
-    const configuracionActualizada = normalizarConfiguracion(resultado);
+    const configuracionActualizada =
+      normalizarConfiguracion(resultado);
 
     setConfiguracion(configuracionActualizada);
 
-    const logoActual = configuracionActualizada.logos.find(
-      (logo) =>
-        String(logo.id) ===
-        String(configuracionActualizada.logoActivoId)
-    );
+    const logoActual =
+      configuracionActualizada.logos.find(
+        (logo) =>
+          String(logo.id) ===
+          String(configuracionActualizada.logoActivoId)
+      );
 
-    // Actualizar el logo en Navbar y Sidebar.
+    // Actualizar el logotipo del Navbar y Sidebar.
     window.dispatchEvent(
       new CustomEvent("logo-tienda-actualizado", {
         detail: {
@@ -411,94 +581,84 @@ const Publicidad = () => {
     return configuracionActualizada;
   };
 
-  // Seleccionar imagen de logotipo
-  const handleSeleccionarLogo = async (e) => {
+  // =====================================================
+  // LOGOTIPOS: CARGA DIRECTA
+  // =====================================================
+
+  const handleCargarLogoDirecto = async (e) => {
     const input = e.currentTarget;
     const archivo = input.files?.[0];
 
     if (!archivo) return;
+
+    if (guardandoLogo || procesandoImagenLogo) {
+      input.value = "";
+      return;
+    }
 
     setErrorLogo("");
     setMensajeLogo("");
     setProcesandoImagenLogo(true);
 
     try {
-      const imagen = await convertirImagenOptimizada(archivo, {
-        maxWidth: 700,
-        maxHeight: 300,
-        quality: 0.88,
-      });
-
-      setImagenLogo(imagen);
-      setLogoPreview(imagen);
-
-      mostrarNotificacion(
-        "La imagen del logotipo se procesó correctamente."
+      // Optimizar imagen del logotipo.
+      const imagen = await convertirImagenOptimizada(
+        archivo,
+        {
+          maxWidth: 700,
+          maxHeight: 300,
+          quality: 0.88,
+        }
       );
-    } catch (err) {
-      setErrorLogo(
-        err.message || "No se pudo procesar la imagen."
-      );
-    } finally {
-      input.value = "";
-      setProcesandoImagenLogo(false);
-    }
-  };
 
-  // Registrar logotipo
-  const handleGuardarLogo = async () => {
-    if (!nombreLogo.trim()) {
-      setErrorLogo("Debes ingresar un nombre para el logotipo.");
-      return;
-    }
+      setGuardandoLogo(true);
 
-    if (!imagenLogo) {
-      setErrorLogo("Debes seleccionar una imagen para el logotipo.");
-      return;
-    }
-
-    if (guardandoLogo || procesandoImagenLogo) return;
-
-    setGuardandoLogo(true);
-    setErrorLogo("");
-    setMensajeLogo("");
-
-    try {
       const nuevoLogo = {
         id: generarId(),
-        nombre: nombreLogo.trim(),
-        imagen: imagenLogo,
+        nombre: `Logotipo ${logos.length + 1}`,
+        imagen,
         fechaCreacion: new Date().toISOString(),
       };
 
-      // El nuevo logotipo no reemplaza automáticamente al activo.
+      // Se conserva el logotipo que está activo actualmente.
       await guardarConfiguracionLogos(
         [...logos, nuevoLogo],
         configuracion.logoActivoId || null
       );
 
-      setNombreLogo("");
-      setImagenLogo("");
-      setLogoPreview("");
-
       const mensaje =
-        "El logotipo se guardó correctamente. Puedes activarlo cuando lo necesites.";
+        "El logotipo se cargó correctamente. Puedes activarlo cuando lo necesites.";
 
       setMensajeLogo(mensaje);
-      mostrarNotificacion("El logotipo se registró correctamente.");
+
+      mostrarNotificacion(
+        "El logotipo se guardó correctamente."
+      );
     } catch (err) {
-      console.error("Error guardando logo:", err);
-      setErrorLogo("No se pudo guardar el logotipo.");
+      console.error("Error cargando logotipo:", err);
+
+      setErrorLogo(
+        err.message ||
+          "No se pudo guardar el logotipo."
+      );
     } finally {
+      input.value = "";
+      setProcesandoImagenLogo(false);
       setGuardandoLogo(false);
     }
   };
 
-  // Activar logotipo
+  // =====================================================
+  // LOGOTIPOS: ACTIVAR
+  // =====================================================
+
   const handleActivarLogo = async (logo) => {
     if (guardandoLogo || procesandoImagenLogo) return;
 
-    if (String(configuracion.logoActivoId) === String(logo.id)) {
+    if (
+      String(configuracion.logoActivoId) ===
+      String(logo.id)
+    ) {
       return;
     }
 
@@ -507,21 +667,34 @@ const Publicidad = () => {
     setMensajeLogo("");
 
     try {
-      await guardarConfiguracionLogos(logos, logo.id);
+      await guardarConfiguracionLogos(
+        logos,
+        logo.id
+      );
 
-      const mensaje = `El logotipo "${logo.nombre}" ahora está activo en la tienda.`;
+      const mensaje =
+        `El logotipo "${logo.nombre || "Logotipo"}" ahora está activo en la tienda.`;
 
       setMensajeLogo(mensaje);
-      mostrarNotificacion("El logotipo se activó correctamente.");
+
+      mostrarNotificacion(
+        "El logotipo se activó correctamente."
+      );
     } catch (err) {
       console.error("Error activando logo:", err);
-      setErrorLogo("No se pudo activar el logotipo.");
+
+      setErrorLogo(
+        "No se pudo activar el logotipo."
+      );
     } finally {
       setGuardandoLogo(false);
     }
   };
 
-  // Desactivar logotipo
+  // =====================================================
+  // LOGOTIPOS: DESACTIVAR
+  // =====================================================
+
   const handleDesactivarLogo = async () => {
     if (guardandoLogo || procesandoImagenLogo) return;
 
@@ -530,22 +703,34 @@ const Publicidad = () => {
     setMensajeLogo("");
 
     try {
-      await guardarConfiguracionLogos(logos, null);
+      await guardarConfiguracionLogos(
+        logos,
+        null
+      );
 
       const mensaje =
         "Se desactivó el logotipo. Se mostrará la identidad predeterminada.";
 
       setMensajeLogo(mensaje);
-      mostrarNotificacion("Se desactivó el logotipo actual.");
+
+      mostrarNotificacion(
+        "Se desactivó el logotipo actual."
+      );
     } catch (err) {
       console.error("Error desactivando logo:", err);
-      setErrorLogo("No se pudo desactivar el logotipo.");
+
+      setErrorLogo(
+        "No se pudo desactivar el logotipo."
+      );
     } finally {
       setGuardandoLogo(false);
     }
   };
 
-  // Confirmación de eliminación
+  // =====================================================
+  // CONFIRMACIÓN DE ELIMINACIÓN
+  // =====================================================
+
   const abrirConfirmacionEliminar = (tipo, elemento) => {
     setConfirmacionEliminar({
       tipo,
@@ -556,7 +741,12 @@ const Publicidad = () => {
   };
 
   const cerrarConfirmacionEliminar = () => {
-    if (eliminandoId !== null || guardandoLogo) return;
+    if (
+      eliminandoId !== null ||
+      guardandoLogo
+    ) {
+      return;
+    }
 
     setConfirmacionEliminar(null);
     setErrorConfirmacion("");
@@ -566,24 +756,32 @@ const Publicidad = () => {
     if (!confirmacionEliminar) return;
 
     const { tipo, elemento } = confirmacionEliminar;
+
     setErrorConfirmacion("");
 
+    // Eliminar publicidad.
     if (tipo === "publicidad") {
       if (eliminandoId !== null) return;
 
       setEliminandoId(elemento.id);
 
       try {
-        await publicidadService.eliminarPublicidad(elemento.id);
+        await publicidadService.eliminarPublicidad(
+          elemento.id
+        );
 
         setPublicidades((prev) =>
           prev.filter(
-            (item) => String(item.id) !== String(elemento.id)
+            (item) =>
+              String(item.id) !== String(elemento.id)
           )
         );
 
         setConfirmacionEliminar(null);
-        mostrarNotificacion("La publicidad se eliminó correctamente.");
+
+        mostrarNotificacion(
+          "La publicidad se eliminó correctamente."
+        );
       } catch (err) {
         console.error("Error eliminando publicidad:", err);
 
@@ -597,6 +795,7 @@ const Publicidad = () => {
       return;
     }
 
+    // Eliminar logotipo.
     if (tipo === "logo") {
       if (guardandoLogo) return;
 
@@ -604,11 +803,13 @@ const Publicidad = () => {
 
       try {
         const nuevaLista = logos.filter(
-          (item) => String(item.id) !== String(elemento.id)
+          (item) =>
+            String(item.id) !== String(elemento.id)
         );
 
         const nuevoLogoActivoId =
-          String(configuracion.logoActivoId) === String(elemento.id)
+          String(configuracion.logoActivoId) ===
+          String(elemento.id)
             ? null
             : configuracion.logoActivoId;
 
@@ -619,8 +820,11 @@ const Publicidad = () => {
 
         setConfirmacionEliminar(null);
 
-        const mensaje = "El logotipo se eliminó correctamente.";
+        const mensaje =
+          "El logotipo se eliminó correctamente.";
+
         setMensajeLogo(mensaje);
+
         mostrarNotificacion(mensaje);
       } catch (err) {
         console.error("Error eliminando logo:", err);
@@ -644,9 +848,16 @@ const Publicidad = () => {
       : guardandoLogo
     : false;
 
+  // =====================================================
+  // INTERFAZ
+  // =====================================================
+
   return (
     <div className="admin-module-page">
-      {/* Encabezado */}
+      {/* =====================================================
+          ENCABEZADO
+      ====================================================== */}
+
       <section className="admin-page-heading">
         <div>
           <p className="admin-page-heading__eyebrow">
@@ -662,34 +873,35 @@ const Publicidad = () => {
             que se muestran en Fashion Store.
           </p>
         </div>
-
-        <button
-          type="button"
-          onClick={abrirNuevaPublicidad}
-          className="admin-primary-button"
-        >
-          <ImagePlus size={16} />
-          Nueva publicidad
-        </button>
       </section>
 
-      {/* Error general */}
+      {/* =====================================================
+          ERROR GENERAL
+      ====================================================== */}
+
       {error && (
-        <div className="admin-alert admin-alert--error" role="alert">
+        <div
+          className="admin-alert admin-alert--error"
+          role="alert"
+        >
           <AlertTriangle size={17} className="shrink-0" />
+
           <span>{error}</span>
 
           <button
             type="button"
             onClick={cargarDatos}
-            className="ml-auto shrink-0 text-xs font-semibold underline"
+            className="ml-auto shrink-0 text-xs font-semibold underline cursor-pointer"
           >
             Reintentar
           </button>
         </div>
       )}
 
-      {/* Indicadores */}
+      {/* =====================================================
+          INDICADORES
+      ====================================================== */}
+
       <section className="admin-stat-grid">
         <article className="admin-stat-card">
           <div className="flex items-center justify-between gap-3">
@@ -697,9 +909,11 @@ const Publicidad = () => {
               <p className="admin-stat-card__label">
                 Publicidades registradas
               </p>
+
               <p className="admin-stat-card__value">
                 {publicidades.length}
               </p>
+
               <p className="admin-stat-card__note">
                 Total de anuncios
               </p>
@@ -717,9 +931,11 @@ const Publicidad = () => {
               <p className="admin-stat-card__label">
                 Publicidades activas
               </p>
+
               <p className="admin-stat-card__value">
                 {totalActivas}
               </p>
+
               <p className="admin-stat-card__note">
                 Visibles en el carrusel
               </p>
@@ -737,9 +953,11 @@ const Publicidad = () => {
               <p className="admin-stat-card__label">
                 Publicidades inactivas
               </p>
+
               <p className="admin-stat-card__value">
                 {totalInactivas}
               </p>
+
               <p className="admin-stat-card__note">
                 Anuncios guardados
               </p>
@@ -757,9 +975,11 @@ const Publicidad = () => {
               <p className="admin-stat-card__label">
                 Logotipos guardados
               </p>
+
               <p className="admin-stat-card__value">
                 {logos.length}
               </p>
+
               <p className="admin-stat-card__note">
                 Versiones almacenadas
               </p>
@@ -772,36 +992,87 @@ const Publicidad = () => {
         </article>
       </section>
 
-      {/* Gestión de logotipos */}
-      <section className="admin-table-card">
-        <div className="flex flex-col gap-2 border-b border-[#EEE8E1] px-5 py-5 sm:px-6">
-          <div className="flex items-center gap-2">
-            <Store size={19} className="text-[#702D40]" />
+      {/* =====================================================
+          GESTIÓN DE LOGOTIPOS
+      ====================================================== */}
 
-            <h2 className="text-base font-semibold text-[#292522]">
-              Identidad de la tienda
-            </h2>
+      <section className="admin-table-card">
+        {/* ENCABEZADO Y BOTÓN DE CARGA */}
+        <div className="flex flex-col gap-4 border-b border-[#EEE8E1] px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div>
+            <div className="flex items-center gap-2">
+              <Store
+                size={19}
+                className="text-[#702D40]"
+              />
+
+              <h2 className="text-base font-semibold text-[#292522]">
+                Identidad de la tienda
+              </h2>
+            </div>
+
+            <p className="mt-2 text-xs leading-relaxed text-[#827970]">
+              Carga diferentes versiones del logotipo y selecciona
+              cuál deseas mostrar en la tienda.
+            </p>
           </div>
 
-          <p className="text-xs leading-relaxed text-[#827970]">
-            Guarda diferentes versiones del logotipo y selecciona cuál
-            deseas mostrar en el sitio web y en el panel administrativo.
-          </p>
+          <label
+            className={`
+              admin-primary-button shrink-0 cursor-pointer
+              ${
+                guardandoLogo || procesandoImagenLogo || loading
+                  ? "pointer-events-none opacity-60"
+                  : ""
+              }
+            `}
+          >
+            {procesandoImagenLogo ? (
+              <LoaderCircle
+                size={16}
+                className="animate-spin"
+              />
+            ) : (
+              <Upload size={16} />
+            )}
+
+            {procesandoImagenLogo
+              ? "Procesando..."
+              : guardandoLogo
+                ? "Guardando..."
+                : "Cargar logotipo"}
+
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handleCargarLogoDirecto}
+              disabled={
+                loading ||
+                guardandoLogo ||
+                procesandoImagenLogo
+              }
+              className="hidden"
+            />
+          </label>
         </div>
 
         <div className="space-y-6 p-5 sm:p-6">
-          {/* Logotipo activo */}
+          {/* LOGOTIPO ACTIVO */}
           <div className="flex flex-col gap-5 rounded-xl border border-[#E9E2DA] bg-[#F8F5F1] p-4 md:flex-row md:items-center">
             <div className="flex h-28 w-full shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#E9E2DA] bg-white p-4 md:w-60">
               {logoActivo ? (
                 <img
                   src={resolverRutaImagen(logoActivo.imagen)}
-                  alt={logoActivo.nombre}
+                  alt={logoActivo.nombre || "Logotipo de la tienda"}
                   className="max-h-full max-w-full object-contain"
                 />
               ) : (
                 <div className="flex items-center gap-2 text-[#292522]">
-                  <ShoppingBag size={30} className="text-[#702D40]" />
+                  <ShoppingBag
+                    size={30}
+                    className="text-[#702D40]"
+                  />
+
                   <span className="text-lg font-semibold">
                     Fashion Store
                   </span>
@@ -829,7 +1100,7 @@ const Publicidad = () => {
                   type="button"
                   onClick={handleDesactivarLogo}
                   disabled={guardandoLogo}
-                  className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-[#906A2E] hover:text-[#75531F] disabled:opacity-50"
+                  className="mt-3 inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-[#906A2E] hover:text-[#75531F] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Power size={14} />
                   Desactivar logo actual
@@ -849,155 +1120,28 @@ const Publicidad = () => {
             )}
           </div>
 
-          {/* Registrar logotipo */}
-          <div className="rounded-xl border border-[#E9E2DA] p-4 sm:p-5">
-            <div className="mb-4">
-              <h3 className="text-sm font-semibold text-[#292522]">
-                Registrar nuevo logotipo
-              </h3>
-
-              <p className="mt-1 text-xs text-[#827970]">
-                Puedes guardar varios logotipos sin cambiar automáticamente
-                el que está activo.
-              </p>
+          {/* ERRORES Y MENSAJES DE LOGOTIPOS */}
+          {errorLogo && (
+            <div
+              className="admin-alert admin-alert--error"
+              role="alert"
+            >
+              <AlertTriangle size={16} className="shrink-0" />
+              <span>{errorLogo}</span>
             </div>
+          )}
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div className="admin-form-field">
-                <label htmlFor="nombre-logo" className="admin-form-label">
-                  Nombre del logotipo
-                </label>
-
-                <input
-                  id="nombre-logo"
-                  type="text"
-                  value={nombreLogo}
-                  onChange={(e) => {
-                    setNombreLogo(e.target.value);
-                    setErrorLogo("");
-                    setMensajeLogo("");
-                  }}
-                  placeholder="Ej. Logo principal, logo navideño..."
-                  maxLength={60}
-                  className="admin-field-control"
-                  disabled={guardandoLogo}
-                />
-              </div>
-
-              <div className="admin-form-field">
-                <label className="admin-form-label">
-                  Imagen del logotipo
-                </label>
-
-                <label
-                  className={`admin-secondary-button w-full cursor-pointer ${
-                    procesandoImagenLogo ? "opacity-60" : ""
-                  }`}
-                >
-                  {procesandoImagenLogo ? (
-                    <LoaderCircle size={15} className="animate-spin" />
-                  ) : (
-                    <Upload size={15} />
-                  )}
-
-                  {procesandoImagenLogo
-                    ? "Procesando imagen..."
-                    : "Seleccionar imagen"}
-
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={handleSeleccionarLogo}
-                    disabled={guardandoLogo || procesandoImagenLogo}
-                    className="hidden"
-                  />
-                </label>
-              </div>
+          {mensajeLogo && (
+            <div
+              className="admin-alert admin-alert--success"
+              role="status"
+            >
+              <CheckCircle2 size={16} className="shrink-0" />
+              <span>{mensajeLogo}</span>
             </div>
+          )}
 
-            {logoPreview && (
-              <div className="mt-4 flex flex-col gap-3 rounded-xl border border-[#E9E2DA] bg-[#F8F5F1] p-3 sm:flex-row sm:items-center">
-                <div className="flex h-20 w-full shrink-0 items-center justify-center rounded-lg border border-[#E9E2DA] bg-white p-3 sm:w-36">
-                  <img
-                    src={resolverRutaImagen(logoPreview)}
-                    alt="Vista previa del logotipo"
-                    className="max-h-full max-w-full object-contain"
-                  />
-                </div>
-
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-[#39332E]">
-                    Vista previa
-                  </p>
-
-                  <p className="mt-1 text-[11px] text-[#827970]">
-                    Este logotipo todavía no está guardado.
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setImagenLogo("");
-                    setLogoPreview("");
-                  }}
-                  disabled={guardandoLogo}
-                  className="admin-row-action admin-row-action--danger self-end sm:self-center"
-                  aria-label="Quitar imagen seleccionada"
-                  title="Quitar imagen"
-                >
-                  <X size={17} />
-                </button>
-              </div>
-            )}
-
-            <div className="mt-4 flex flex-col gap-3 border-t border-[#EEE8E1] pt-4 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-[10px] leading-relaxed text-[#9A9087]">
-                Formatos permitidos: JPG, PNG o WEBP. Tamaño máximo: 5 MB.
-              </p>
-
-              <button
-                type="button"
-                onClick={handleGuardarLogo}
-                disabled={
-                  loading ||
-                  !nombreLogo.trim() ||
-                  !imagenLogo ||
-                  guardandoLogo ||
-                  procesandoImagenLogo
-                }
-                className="admin-primary-button"
-              >
-                {guardandoLogo ? (
-                  <>
-                    <LoaderCircle size={15} className="animate-spin" />
-                    Guardando...
-                  </>
-                ) : (
-                  <>
-                    <ImagePlus size={15} />
-                    Guardar logotipo
-                  </>
-                )}
-              </button>
-            </div>
-
-            {errorLogo && (
-              <div className="admin-alert admin-alert--error mt-4" role="alert">
-                <AlertTriangle size={16} className="shrink-0" />
-                <span>{errorLogo}</span>
-              </div>
-            )}
-
-            {mensajeLogo && (
-              <div className="admin-alert admin-alert--success mt-4" role="status">
-                <CheckCircle2 size={16} className="shrink-0" />
-                <span>{mensajeLogo}</span>
-              </div>
-            )}
-          </div>
-
-          {/* Galería de logotipos */}
+          {/* GALERÍA DE LOGOTIPOS */}
           <div>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -1015,16 +1159,31 @@ const Publicidad = () => {
               </span>
             </div>
 
-            {logos.length === 0 ? (
+            {loading ? (
+              <div className="rounded-xl border border-[#E9E2DA] p-8 text-center">
+                <LoaderCircle
+                  size={25}
+                  className="mx-auto mb-3 animate-spin text-[#702D40]"
+                />
+
+                <p className="text-xs text-[#827970]">
+                  Cargando logotipos...
+                </p>
+              </div>
+            ) : logos.length === 0 ? (
               <div className="rounded-xl border border-dashed border-[#D9D0C6] bg-[#FAF8F5] p-8 text-center">
-                <Store size={30} className="mx-auto mb-3 text-[#B7A493]" />
+                <Store
+                  size={30}
+                  className="mx-auto mb-3 text-[#B7A493]"
+                />
 
                 <p className="text-sm font-semibold text-[#514840]">
                   Todavía no hay logotipos registrados.
                 </p>
 
                 <p className="mt-1 text-xs text-[#9A9087]">
-                  Selecciona una imagen y guárdala para comenzar tu colección.
+                  Utiliza el botón "Cargar logotipo" para agregar
+                  una imagen a tu colección.
                 </p>
               </div>
             ) : (
@@ -1037,17 +1196,22 @@ const Publicidad = () => {
                   return (
                     <article
                       key={logo.id}
-                      className={`overflow-hidden rounded-xl border bg-white transition-shadow hover:shadow-sm ${
-                        activo
-                          ? "border-[#B7A493] ring-1 ring-[#B7A493]/30"
-                          : "border-[#E9E2DA]"
-                      }`}
+                      className={`
+                        overflow-hidden rounded-xl border bg-white
+                        transition-all hover:shadow-md
+                        ${
+                          activo
+                            ? "border-[#B7A493] ring-1 ring-[#B7A493]/30"
+                            : "border-[#E9E2DA]"
+                        }
+                      `}
                     >
-                      <div className="relative flex h-32 items-center justify-center bg-[#F8F5F1] p-5">
+                      {/* VISTA DEL LOGOTIPO */}
+                      <div className="relative flex h-36 items-center justify-center border-b border-[#EEE8E1] bg-white p-4">
                         <img
                           src={resolverRutaImagen(logo.imagen)}
-                          alt={logo.nombre}
-                          className="max-h-full max-w-full object-contain"
+                          alt={logo.nombre || "Logotipo"}
+                          className="max-h-[90px] max-w-[90%] object-contain"
                         />
 
                         {activo && (
@@ -1058,9 +1222,10 @@ const Publicidad = () => {
                         )}
                       </div>
 
+                      {/* INFORMACIÓN Y ACCIONES */}
                       <div className="p-3.5">
                         <h4 className="truncate text-xs font-semibold text-[#292522]">
-                          {logo.nombre}
+                          {logo.nombre || "Logotipo"}
                         </h4>
 
                         <p className="mt-1 text-[10px] text-[#9A9087]">
@@ -1073,9 +1238,17 @@ const Publicidad = () => {
                               type="button"
                               onClick={handleDesactivarLogo}
                               disabled={guardandoLogo}
-                              className="admin-filter-button flex-1"
+                              className="admin-filter-button flex-1 cursor-pointer disabled:cursor-not-allowed"
                             >
-                              <Power size={13} />
+                              {guardandoLogo ? (
+                                <LoaderCircle
+                                  size={13}
+                                  className="animate-spin"
+                                />
+                              ) : (
+                                <Power size={13} />
+                              )}
+
                               Desactivar
                             </button>
                           ) : (
@@ -1083,9 +1256,17 @@ const Publicidad = () => {
                               type="button"
                               onClick={() => handleActivarLogo(logo)}
                               disabled={guardandoLogo}
-                              className="admin-filter-button flex-1"
+                              className="admin-filter-button flex-1 cursor-pointer disabled:cursor-not-allowed"
                             >
-                              <CheckCircle2 size={13} />
+                              {guardandoLogo ? (
+                                <LoaderCircle
+                                  size={13}
+                                  className="animate-spin"
+                                />
+                              ) : (
+                                <CheckCircle2 size={13} />
+                              )}
+
                               Activar
                             </button>
                           )}
@@ -1096,9 +1277,9 @@ const Publicidad = () => {
                               abrirConfirmacionEliminar("logo", logo)
                             }
                             disabled={guardandoLogo}
-                            className="admin-row-action admin-row-action--danger"
+                            className="admin-row-action admin-row-action--danger cursor-pointer disabled:cursor-not-allowed"
                             title="Eliminar logotipo"
-                            aria-label={`Eliminar logotipo ${logo.nombre}`}
+                            aria-label={`Eliminar logotipo ${logo.nombre || ""}`}
                           >
                             <Trash2 size={15} />
                           </button>
@@ -1113,8 +1294,12 @@ const Publicidad = () => {
         </div>
       </section>
 
-      {/* Gestión de publicidades */}
+      {/* =====================================================
+          GESTIÓN DE PUBLICIDADES
+      ====================================================== */}
+
       <section>
+        {/* ENCABEZADO Y BOTÓN DE CARGA */}
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="admin-page-heading__eyebrow">
@@ -1126,15 +1311,61 @@ const Publicidad = () => {
             </h2>
 
             <p className="mt-1 text-xs text-[#827970]">
-              Administra las imágenes que aparecerán en el carrusel de la página principal.
+              Administra las imágenes que aparecerán en el carrusel
+              de la página principal.
             </p>
           </div>
 
-          <span className="text-[11px] text-[#827970]">
-            {totalActivas} de {publicidades.length} activas
-          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-[11px] text-[#827970]">
+              {totalActivas} de {publicidades.length} activas
+            </span>
+
+            <label
+              className={`
+                admin-primary-button shrink-0 cursor-pointer
+                ${
+                  procesandoImagenPublicidad ||
+                  guardandoPublicidad ||
+                  hayOperacionPublicidad ||
+                  loading
+                    ? "pointer-events-none opacity-60"
+                    : ""
+                }
+              `}
+            >
+              {procesandoImagenPublicidad ? (
+                <LoaderCircle
+                  size={16}
+                  className="animate-spin"
+                />
+              ) : (
+                <ImagePlus size={16} />
+              )}
+
+              {procesandoImagenPublicidad
+                ? "Procesando..."
+                : guardandoPublicidad
+                  ? "Guardando..."
+                  : "Cargar publicidad"}
+
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handleCargarPublicidadDirecta}
+                disabled={
+                  loading ||
+                  guardandoPublicidad ||
+                  procesandoImagenPublicidad ||
+                  hayOperacionPublicidad
+                }
+                className="hidden"
+              />
+            </label>
+          </div>
         </div>
 
+        {/* LISTADO DE PUBLICIDADES */}
         {loading ? (
           <div className="admin-table-card">
             <div className="admin-loading-state">
@@ -1155,17 +1386,9 @@ const Publicidad = () => {
               </p>
 
               <p>
-                Carga una imagen para comenzar a crear tu carrusel promocional.
+                Utiliza el botón "Cargar publicidad" para agregar
+                imágenes a tu carrusel promocional.
               </p>
-
-              <button
-                type="button"
-                onClick={abrirNuevaPublicidad}
-                className="admin-primary-button mt-4"
-              >
-                <ImagePlus size={15} />
-                Cargar primera publicidad
-              </button>
             </div>
           </div>
         ) : (
@@ -1177,20 +1400,18 @@ const Publicidad = () => {
                 String(actualizandoId) === String(publicidad.id) ||
                 String(eliminandoId) === String(publicidad.id);
 
-              const hayOperacionEnCurso =
-                actualizandoId !== null || eliminandoId !== null;
-
               return (
                 <article
                   key={publicidad.id}
                   className="overflow-hidden rounded-2xl border border-[#E9E2DA] bg-white shadow-[0_3px_12px_rgba(41,37,34,0.025)] transition-shadow hover:shadow-md"
                 >
-                  <div className="relative aspect-[16/9] overflow-hidden bg-[#F5F1EB]">
+                  {/* IMAGEN */}
+                  <div className="relative flex aspect-[16/9] items-center justify-center overflow-hidden border-b border-[#EEE8E1] bg-[#F5F1EB] p-2">
                     {publicidad.imagen ? (
                       <img
                         src={resolverRutaImagen(publicidad.imagen)}
                         alt={publicidad.titulo || "Publicidad"}
-                        className="h-full w-full object-cover"
+                        className="h-full w-full object-contain"
                       />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center text-[#B7A493]">
@@ -1199,26 +1420,31 @@ const Publicidad = () => {
                     )}
 
                     <span
-                      className={`absolute right-3 top-3 admin-pill ${
-                        activa
-                          ? "admin-pill--success"
-                          : "admin-pill--neutral"
-                      }`}
+                      className={`
+                        absolute right-3 top-3 admin-pill
+                        ${
+                          activa
+                            ? "admin-pill--success"
+                            : "admin-pill--neutral"
+                        }
+                      `}
                     >
                       {activa ? (
                         <CheckCircle2 size={12} />
                       ) : (
                         <Power size={12} />
                       )}
+
                       {activa ? "Activa" : "Inactiva"}
                     </span>
                   </div>
 
+                  {/* INFORMACIÓN */}
                   <div className="p-4">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
                         <h3 className="truncate text-sm font-semibold text-[#292522]">
-                          {publicidad.titulo || "Publicidad sin nombre"}
+                          {publicidad.titulo || "Publicidad"}
                         </h3>
 
                         <p className="mt-1 text-[10px] text-[#9A9087]">
@@ -1227,32 +1453,48 @@ const Publicidad = () => {
                       </div>
 
                       <span
-                        className={`mt-0.5 h-2 w-2 shrink-0 rounded-full ${
-                          activa ? "bg-[#47775B]" : "bg-[#B7A493]"
-                        }`}
-                        title={activa ? "Publicidad activa" : "Publicidad inactiva"}
+                        className={`
+                          mt-0.5 h-2 w-2 shrink-0 rounded-full
+                          ${activa ? "bg-[#47775B]" : "bg-[#B7A493]"}
+                        `}
+                        title={
+                          activa
+                            ? "Publicidad activa"
+                            : "Publicidad inactiva"
+                        }
                       />
                     </div>
 
                     <p className="mt-3 min-h-[38px] text-xs leading-relaxed text-[#827970]">
-                      {publicidad.descripcion || "Sin descripción adicional."}
+                      {publicidad.descripcion ||
+                        "Sin descripción adicional."}
                     </p>
 
+                    {/* ACCIONES */}
                     <div className="mt-4 grid grid-cols-3 gap-2 border-t border-[#F0EBE5] pt-3">
                       <button
                         type="button"
                         onClick={() =>
                           handleCambiarEstadoPublicidad(publicidad)
                         }
-                        disabled={ocupada || hayOperacionEnCurso}
-                        className={`flex min-h-9 items-center justify-center gap-1 rounded-lg px-2 text-[10px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-                          activa
-                            ? "bg-[#FAF3E7] text-[#906A2E] hover:bg-[#F3E8D3]"
-                            : "bg-[#EDF5EF] text-[#47775B] hover:bg-[#DDEEE1]"
-                        }`}
+                        disabled={ocupada || hayOperacionPublicidad}
+                        className={`
+                          flex min-h-9 cursor-pointer items-center justify-center
+                          gap-1 rounded-lg px-2 text-[10px] font-semibold
+                          transition-colors disabled:cursor-not-allowed
+                          disabled:opacity-50
+                          ${
+                            activa
+                              ? "bg-[#FAF3E7] text-[#906A2E] hover:bg-[#F3E8D3]"
+                              : "bg-[#EDF5EF] text-[#47775B] hover:bg-[#DDEEE1]"
+                          }
+                        `}
                       >
                         {actualizandoId !== null && ocupada ? (
-                          <LoaderCircle size={13} className="animate-spin" />
+                          <LoaderCircle
+                            size={13}
+                            className="animate-spin"
+                          />
                         ) : (
                           <Power size={13} />
                         )}
@@ -1266,9 +1508,11 @@ const Publicidad = () => {
 
                       <button
                         type="button"
-                        onClick={() => abrirEditarPublicidad(publicidad)}
-                        disabled={hayOperacionEnCurso}
-                        className="flex min-h-9 items-center justify-center gap-1 rounded-lg bg-[#F8F0F1] px-2 text-[10px] font-semibold text-[#702D40] transition-colors hover:bg-[#F0E1E4] disabled:cursor-not-allowed disabled:opacity-50"
+                        onClick={() =>
+                          abrirEditarPublicidad(publicidad)
+                        }
+                        disabled={hayOperacionPublicidad}
+                        className="flex min-h-9 cursor-pointer items-center justify-center gap-1 rounded-lg bg-[#F8F0F1] px-2 text-[10px] font-semibold text-[#702D40] transition-colors hover:bg-[#F0E1E4] disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <Pencil size={13} />
                         Editar
@@ -1277,10 +1521,13 @@ const Publicidad = () => {
                       <button
                         type="button"
                         onClick={() =>
-                          abrirConfirmacionEliminar("publicidad", publicidad)
+                          abrirConfirmacionEliminar(
+                            "publicidad",
+                            publicidad
+                          )
                         }
-                        disabled={hayOperacionEnCurso}
-                        className="flex min-h-9 items-center justify-center gap-1 rounded-lg bg-[#FCF1F1] px-2 text-[10px] font-semibold text-[#923E45] transition-colors hover:bg-[#F6E2E3] disabled:cursor-not-allowed disabled:opacity-50"
+                        disabled={hayOperacionPublicidad}
+                        className="flex min-h-9 cursor-pointer items-center justify-center gap-1 rounded-lg bg-[#FCF1F1] px-2 text-[10px] font-semibold text-[#923E45] transition-colors hover:bg-[#F6E2E3] disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <Trash2 size={13} />
                         Eliminar
@@ -1294,7 +1541,10 @@ const Publicidad = () => {
         )}
       </section>
 
-      {/* Modal de registro y edición */}
+      {/* =====================================================
+          MODAL DE EDICIÓN DE PUBLICIDAD
+      ====================================================== */}
+
       {modalOpen && (
         <div
           className="admin-modal-overlay"
@@ -1324,15 +1574,18 @@ const Publicidad = () => {
                   id="publicidad-modal-title"
                   className="admin-modal-header__title"
                 >
-                  {editando ? "Editar publicidad" : "Registrar publicidad"}
+                  Editar publicidad
                 </h2>
               </div>
 
               <button
                 type="button"
                 onClick={cerrarModalPublicidad}
-                disabled={guardandoPublicidad || procesandoImagenPublicidad}
-                className="admin-modal-close"
+                disabled={
+                  guardandoPublicidad ||
+                  procesandoImagenPublicidad
+                }
+                className="admin-modal-close cursor-pointer"
                 aria-label="Cerrar modal"
               >
                 <X size={18} />
@@ -1342,19 +1595,30 @@ const Publicidad = () => {
             <form onSubmit={handleGuardarPublicidad}>
               <div className="admin-modal-body">
                 {errorFormulario && (
-                  <div className="admin-alert admin-alert--error" role="alert">
-                    <AlertTriangle size={17} className="shrink-0" />
+                  <div
+                    className="admin-alert admin-alert--error"
+                    role="alert"
+                  >
+                    <AlertTriangle
+                      size={17}
+                      className="shrink-0"
+                    />
+
                     <span>{errorFormulario}</span>
                   </div>
                 )}
 
                 <div className="admin-form-grid">
+                  {/* TÍTULO OPCIONAL */}
                   <div className="admin-form-field admin-form-field--full">
                     <label
                       htmlFor="publicidad-titulo"
                       className="admin-form-label"
                     >
                       Nombre de la publicidad
+                      <span className="ml-1 font-normal text-[#9A9087]">
+                        (opcional)
+                      </span>
                     </label>
 
                     <input
@@ -1362,14 +1626,14 @@ const Publicidad = () => {
                       name="titulo"
                       value={form.titulo}
                       onChange={handleChangePublicidad}
-                      required
                       maxLength={100}
-                      placeholder="Ej. Nueva colección de verano"
+                      placeholder="Nombre de la publicidad..."
                       className="admin-field-control"
                       disabled={guardandoPublicidad}
                     />
                   </div>
 
+                  {/* DESCRIPCIÓN */}
                   <div className="admin-form-field admin-form-field--full">
                     <label
                       htmlFor="publicidad-descripcion"
@@ -1398,6 +1662,75 @@ const Publicidad = () => {
                     </p>
                   </div>
 
+                  {/* DESTINO DE LA PUBLICIDAD */}
+                  <div className="admin-form-field admin-form-field--full">
+                    <label
+                      htmlFor="publicidad-enlace"
+                      className="admin-form-label"
+                    >
+                      Destino al hacer clic en el banner
+                    </label>
+
+                    <select
+                      id="publicidad-enlace"
+                      name="enlace"
+                      value={form.enlace || ""}
+                      onChange={handleChangePublicidad}
+                      className="admin-field-control"
+                      disabled={guardandoPublicidad}
+                    >
+                      <option value="">
+                        Sin redirección
+                      </option>
+
+                      <option value="/productos">
+                        Catálogo completo
+                      </option>
+
+                      <option value="/productos?categoria=Hombre">
+                        Colección Hombre
+                      </option>
+
+                      <option value="/productos?categoria=Mujer">
+                        Colección Mujer
+                      </option>
+
+                      {Array.from(
+                        new Set(
+                          productosDisponibles
+                            .map((producto) => producto.categoria)
+                            .filter(Boolean)
+                        )
+                      ).map((categoria) => (
+                        <optgroup
+                          key={categoria}
+                          label={`Colección ${categoria}`}
+                        >
+                          {productosDisponibles
+                            .filter(
+                              (producto) =>
+                                producto.categoria === categoria
+                            )
+                            .map((producto) => (
+                              <option
+                                key={producto.id}
+                                value={`/productos/${producto.id}`}
+                              >
+                                {producto.nombre}
+                              </option>
+                            ))}
+                        </optgroup>
+                      ))}
+                    </select>
+
+                    <p className="admin-form-help">
+                      Al hacer clic en el banner, el cliente será dirigido
+                      al destino seleccionado. Puedes dejarlo sin
+                      redirección si lo prefieres.
+                    </p>
+                  </div>
+
+                  {/* IMAGEN */}
                   <div className="admin-form-field admin-form-field--full">
                     <label className="admin-form-label">
                       Imagen promocional
@@ -1408,18 +1741,29 @@ const Publicidad = () => {
                         <img
                           src={resolverRutaImagen(imagenPreview)}
                           alt="Vista previa de la publicidad"
-                          className="aspect-[16/9] max-h-[320px] w-full object-contain"
+                          className="aspect-[16/9] max-h-[320px] w-full object-contain p-2"
                         />
 
                         <label
-                          className={`absolute bottom-3 right-3 inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#E9E2DA] bg-white/95 px-3 py-2 text-xs font-semibold text-[#39332E] shadow-sm transition-colors hover:bg-white ${
-                            procesandoImagenPublicidad
-                              ? "pointer-events-none opacity-60"
-                              : ""
-                          }`}
+                          className={`
+                            absolute bottom-3 right-3 inline-flex
+                            cursor-pointer items-center gap-2 rounded-lg
+                            border border-[#E9E2DA] bg-white/95
+                            px-3 py-2 text-xs font-semibold
+                            text-[#39332E] shadow-sm transition-colors
+                            hover:bg-white
+                            ${
+                              procesandoImagenPublicidad
+                                ? "pointer-events-none opacity-60"
+                                : ""
+                            }
+                          `}
                         >
                           {procesandoImagenPublicidad ? (
-                            <LoaderCircle size={14} className="animate-spin" />
+                            <LoaderCircle
+                              size={14}
+                              className="animate-spin"
+                            />
                           ) : (
                             <Upload size={14} />
                           )}
@@ -1442,11 +1786,18 @@ const Publicidad = () => {
                       </div>
                     ) : (
                       <label
-                        className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#D9D0C6] bg-[#FAF8F5] p-8 text-center transition-colors hover:bg-[#F5F1EB] ${
-                          procesandoImagenPublicidad
-                            ? "pointer-events-none opacity-60"
-                            : ""
-                        }`}
+                        className={`
+                          flex cursor-pointer flex-col items-center
+                          justify-center gap-2 rounded-xl border-2
+                          border-dashed border-[#D9D0C6] bg-[#FAF8F5]
+                          p-8 text-center transition-colors
+                          hover:bg-[#F5F1EB]
+                          ${
+                            procesandoImagenPublicidad
+                              ? "pointer-events-none opacity-60"
+                              : ""
+                          }
+                        `}
                       >
                         {procesandoImagenPublicidad ? (
                           <LoaderCircle
@@ -1454,7 +1805,10 @@ const Publicidad = () => {
                             className="animate-spin text-[#702D40]"
                           />
                         ) : (
-                          <ImagePlus size={34} className="text-[#702D40]" />
+                          <ImagePlus
+                            size={34}
+                            className="text-[#702D40]"
+                          />
                         )}
 
                         <span className="text-sm font-semibold text-[#39332E]">
@@ -1481,14 +1835,18 @@ const Publicidad = () => {
                     )}
 
                     <p className="admin-form-help">
-                      La imagen se optimizará automáticamente antes de guardarse.
-                      Se recomienda utilizar una proporción horizontal de 16:9.
+                      La imagen se optimizará automáticamente antes
+                      de guardarse.
                     </p>
                   </div>
                 </div>
 
+                {/* ESTADO */}
                 <div className="mt-5 flex items-start gap-3 rounded-xl border border-[#E9E2DA] bg-[#F8F5F1] p-3.5">
-                  <Power size={16} className="mt-0.5 shrink-0 text-[#827970]" />
+                  <Power
+                    size={16}
+                    className="mt-0.5 shrink-0 text-[#827970]"
+                  />
 
                   <div>
                     <p className="text-xs font-semibold text-[#39332E]">
@@ -1496,9 +1854,9 @@ const Publicidad = () => {
                     </p>
 
                     <p className="mt-1 text-[11px] leading-relaxed text-[#827970]">
-                      {editando
-                        ? `Estado actual: ${editando.estado ? "Activa" : "Inactiva"}. Se conservará al guardar.`
-                        : "La nueva publicidad se guardará inactiva. Podrás activarla desde su tarjeta cuando lo necesites."}
+                      Estado actual:{" "}
+                      {editando?.estado ? "Activa" : "Inactiva"}.
+                      Se conservará al guardar los cambios.
                     </p>
                   </div>
                 </div>
@@ -1509,26 +1867,36 @@ const Publicidad = () => {
                   <button
                     type="button"
                     onClick={cerrarModalPublicidad}
-                    disabled={guardandoPublicidad || procesandoImagenPublicidad}
-                    className="admin-secondary-button"
+                    disabled={
+                      guardandoPublicidad ||
+                      procesandoImagenPublicidad
+                    }
+                    className="admin-secondary-button cursor-pointer"
                   >
                     Cancelar
                   </button>
 
                   <button
                     type="submit"
-                    disabled={guardandoPublicidad || procesandoImagenPublicidad}
-                    className="admin-primary-button"
+                    disabled={
+                      guardandoPublicidad ||
+                      procesandoImagenPublicidad
+                    }
+                    className="admin-primary-button cursor-pointer"
                   >
                     {guardandoPublicidad ? (
                       <>
-                        <LoaderCircle size={16} className="animate-spin" />
+                        <LoaderCircle
+                          size={16}
+                          className="animate-spin"
+                        />
+
                         Guardando...
                       </>
                     ) : (
                       <>
                         <CheckCircle2 size={16} />
-                        {editando ? "Guardar cambios" : "Registrar publicidad"}
+                        Guardar cambios
                       </>
                     )}
                   </button>
@@ -1539,7 +1907,10 @@ const Publicidad = () => {
         </div>
       )}
 
-      {/* Modal de confirmación */}
+      {/* =====================================================
+          MODAL DE CONFIRMACIÓN DE ELIMINACIÓN
+      ====================================================== */}
+
       {confirmacionEliminar && (
         <div
           className="admin-modal-overlay"
@@ -1576,7 +1947,7 @@ const Publicidad = () => {
                 type="button"
                 onClick={cerrarConfirmacionEliminar}
                 disabled={confirmacionEnProceso}
-                className="admin-modal-close"
+                className="admin-modal-close cursor-pointer"
                 aria-label="Cerrar modal"
               >
                 <X size={18} />
@@ -1596,6 +1967,7 @@ const Publicidad = () => {
 
                   <p className="mt-1 text-xs leading-relaxed text-[#827970]">
                     Esta acción no se puede deshacer.
+
                     {confirmacionEliminar.tipo === "logo" &&
                     String(configuracion.logoActivoId) ===
                       String(confirmacionEliminar.elemento.id)
@@ -1605,6 +1977,7 @@ const Publicidad = () => {
                 </div>
               </div>
 
+              {/* VISTA PREVIA DEL ELEMENTO */}
               <div className="admin-delete-preview">
                 {confirmacionEliminar.tipo === "logo" ? (
                   <div className="flex h-12 w-16 shrink-0 items-center justify-center rounded-lg border border-[#E9E2DA] bg-white p-2">
@@ -1612,18 +1985,24 @@ const Publicidad = () => {
                       src={resolverRutaImagen(
                         confirmacionEliminar.elemento.imagen
                       )}
-                      alt={confirmacionEliminar.elemento.nombre}
+                      alt={
+                        confirmacionEliminar.elemento.nombre ||
+                        "Logotipo"
+                      }
                       className="max-h-full max-w-full object-contain"
                     />
                   </div>
                 ) : (
-                  <div className="h-12 w-16 shrink-0 overflow-hidden rounded-lg bg-white">
+                  <div className="flex h-12 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#E9E2DA] bg-[#F8F5F1] p-1">
                     <img
                       src={resolverRutaImagen(
                         confirmacionEliminar.elemento.imagen
                       )}
-                      alt={confirmacionEliminar.elemento.titulo}
-                      className="h-full w-full object-cover"
+                      alt={
+                        confirmacionEliminar.elemento.titulo ||
+                        "Publicidad"
+                      }
+                      className="max-h-full max-w-full object-contain"
                     />
                   </div>
                 )}
@@ -1631,8 +2010,10 @@ const Publicidad = () => {
                 <div className="min-w-0">
                   <p className="truncate text-xs font-semibold text-[#39332E]">
                     {confirmacionEliminar.tipo === "logo"
-                      ? confirmacionEliminar.elemento.nombre
-                      : confirmacionEliminar.elemento.titulo}
+                      ? confirmacionEliminar.elemento.nombre ||
+                        "Logotipo"
+                      : confirmacionEliminar.elemento.titulo ||
+                        "Publicidad"}
                   </p>
 
                   <p className="mt-1 text-[10px] text-[#9A9087]">
@@ -1648,17 +2029,22 @@ const Publicidad = () => {
                   className="admin-alert admin-alert--error mt-4"
                   role="alert"
                 >
-                  <AlertTriangle size={16} className="shrink-0" />
+                  <AlertTriangle
+                    size={16}
+                    className="shrink-0"
+                  />
+
                   <span>{errorConfirmacion}</span>
                 </div>
               )}
 
+              {/* BOTONES */}
               <div className="admin-modal-actions">
                 <button
                   type="button"
                   onClick={cerrarConfirmacionEliminar}
                   disabled={confirmacionEnProceso}
-                  className="admin-secondary-button"
+                  className="admin-secondary-button cursor-pointer"
                 >
                   Cancelar
                 </button>
@@ -1667,11 +2053,15 @@ const Publicidad = () => {
                   type="button"
                   onClick={confirmarEliminar}
                   disabled={confirmacionEnProceso}
-                  className="admin-danger-button"
+                  className="admin-danger-button cursor-pointer"
                 >
                   {confirmacionEnProceso ? (
                     <>
-                      <LoaderCircle size={15} className="animate-spin" />
+                      <LoaderCircle
+                        size={15}
+                        className="animate-spin"
+                      />
+
                       Eliminando...
                     </>
                   ) : (
@@ -1687,7 +2077,10 @@ const Publicidad = () => {
         </div>
       )}
 
-      {/* Notificación */}
+      {/* =====================================================
+          NOTIFICACIÓN
+      ====================================================== */}
+
       {toast && (
         <div className="admin-toast" role="status">
           <div className="admin-toast__icon">
@@ -1701,7 +2094,7 @@ const Publicidad = () => {
           <button
             type="button"
             onClick={() => setToast(null)}
-            className="admin-toast__close"
+            className="admin-toast__close cursor-pointer"
             aria-label="Cerrar notificación"
           >
             <X size={16} />

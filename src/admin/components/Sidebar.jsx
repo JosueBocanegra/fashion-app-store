@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 
@@ -25,7 +26,6 @@ import {
   tieneAccesoModulo,
 } from "../utils/permisos";
 
-// Módulos disponibles en el panel.
 const links = [
   {
     to: "/admin/dashboard",
@@ -67,13 +67,11 @@ const links = [
 
 const Sidebar = ({ isOpen = false, onClose = () => {} }) => {
   const navigate = useNavigate();
-
   const [logoTienda, setLogoTienda] = useState("");
 
   const usuarioActual = obtenerUsuarioSesion();
   const esAdmin = esAdministrador(usuarioActual);
 
-  // Mostrar únicamente las opciones autorizadas.
   const linksVisibles = links.filter((link) => {
     if (link.soloAdministrador) {
       return esAdmin;
@@ -81,10 +79,6 @@ const Sidebar = ({ isOpen = false, onClose = () => {} }) => {
 
     return tieneAccesoModulo(usuarioActual, link.modulo);
   });
-
-  /* =====================================================
-     LOGOTIPO
-     ===================================================== */
 
   useEffect(() => {
     let componenteActivo = true;
@@ -128,29 +122,20 @@ const Sidebar = ({ isOpen = false, onClose = () => {} }) => {
     };
   }, []);
 
-  /* =====================================================
-     CERRAR SESIÓN
-     ===================================================== */
-
   const handleLogout = () => {
     localStorage.removeItem("adminUser");
     navigate("/admin/login");
     onClose();
   };
 
-  /* =====================================================
-     INTERFAZ
-     ===================================================== */
-
   return (
     <>
-      {/* Fondo para navegación móvil */}
       {isOpen && (
         <button
           type="button"
           aria-label="Cerrar menú de navegación"
           onClick={onClose}
-          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px] lg:hidden"
+          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px] lg:hidden cursor-pointer"
         />
       )}
 
@@ -173,9 +158,9 @@ const Sidebar = ({ isOpen = false, onClose = () => {} }) => {
           }
         `}
       >
-        {/* Identidad de la tienda */}
+        {/* IDENTIDAD DE LA TIENDA */}
         <div className="px-6 py-6 border-b border-white/10">
-          <div className="flex items-center justify-between min-h-11">
+          <div className="flex items-center justify-between min-h-12">
             {logoTienda ? (
               <img
                 src={logoTienda}
@@ -215,10 +200,7 @@ const Sidebar = ({ isOpen = false, onClose = () => {} }) => {
           </div>
 
           <div className="mt-5 flex items-center gap-2">
-            <Store
-              size={13}
-              className="text-[#B7A493]"
-            />
+            <Store size={13} className="text-[#B7A493]" />
 
             <span className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[#B7A493]">
               {esAdmin ? "Administración" : "Acceso de empleado"}
@@ -226,7 +208,7 @@ const Sidebar = ({ isOpen = false, onClose = () => {} }) => {
           </div>
         </div>
 
-        {/* Navegación */}
+        {/* NAVEGACIÓN */}
         <nav className="flex-1 overflow-y-auto px-4 py-6">
           <p className="px-3 mb-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/35">
             Menú principal
@@ -281,7 +263,7 @@ const Sidebar = ({ isOpen = false, onClose = () => {} }) => {
           )}
         </nav>
 
-        {/* Cerrar sesión */}
+        {/* CERRAR SESIÓN */}
         <div className="px-4 pb-3">
           <button
             type="button"
@@ -297,7 +279,7 @@ const Sidebar = ({ isOpen = false, onClose = () => {} }) => {
           </button>
         </div>
 
-        {/* Pie */}
+        {/* PIE */}
         <div className="px-6 py-4 border-t border-white/10">
           <p className="text-[9px] text-white/30 tracking-wider">
             FASHION STORE © {new Date().getFullYear()}

@@ -1,75 +1,188 @@
-import { Link } from 'react-router-dom';
-import { ShoppingBag, Mail, Phone, MapPin } from 'lucide-react';
+import { Link } from "react-router-dom";
+import {
+  ShoppingBag,
+  Mail,
+  Phone,
+  MapPin,
+} from "lucide-react";
 
 const Footer = () => {
   return (
-    <footer className="bg-gradient-to-br from-slate-900 via-purple-900 to-indigo-900 text-white py-12 mt-auto">
-      <div className="container mx-auto px-4">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {/* Columna 1 - Brand */}
+    <footer className="mt-auto border-t border-[#D8CFC4] bg-[#EAE2D8] text-[#292522]">
+
+      <div className="mx-auto max-w-7xl px-5 py-12 sm:px-6 lg:px-8 lg:py-14">
+
+        {/* =====================================================
+            CONTENIDO PRINCIPAL
+        ====================================================== */}
+        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-[1.25fr_0.8fr_1fr] lg:gap-16">
+
+          {/* =====================================================
+              COLUMNA 1: MARCA
+          ====================================================== */}
           <div>
-            <div className="flex items-center gap-2 text-xl font-bold mb-4">
-              <ShoppingBag className="w-6 h-6 text-purple-400" />
-              <span className="text-white">Fashion</span>
-              <span className="text-purple-400">Store</span>
+
+            <div className="mb-5 flex items-center gap-3">
+
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#702D40] text-[#F5F1EB] shadow-sm">
+                <ShoppingBag size={21} strokeWidth={1.8} />
+              </div>
+
+              <div className="flex flex-col">
+
+                <div className="flex items-center gap-1 text-xl font-bold tracking-tight">
+                  <span className="text-[#292522]">
+                    Fashion
+                  </span>
+
+                  <span className="text-[#702D40]">
+                    Store
+                  </span>
+                </div>
+
+                <span className="text-[9px] font-medium uppercase tracking-[0.2em] text-[#827970]">
+                  Tu estilo, tu esencia
+                </span>
+
+              </div>
+
             </div>
-            <p className="text-white/60 text-sm leading-relaxed">
-              Tu tienda de moda favorita con los mejores productos y las últimas tendencias.
+
+            <p className="max-w-sm text-sm leading-7 text-[#766C63]">
+              Tu tienda de moda favorita con los mejores productos
+              y las últimas tendencias. Encuentra prendas que
+              reflejen tu estilo y personalidad.
             </p>
+
+            <div className="mt-5 h-[2px] w-12 rounded-full bg-[#702D40]" />
+
           </div>
-          
-          {/* Columna 2 - Enlaces */}
+
+          {/* =====================================================
+              COLUMNA 2: ENLACES RÁPIDOS
+          ====================================================== */}
           <div>
-            <h4 className="text-lg font-semibold mb-4 text-white">Enlaces Rápidos</h4>
-            <ul className="space-y-2 text-sm">
+
+            <h4 className="mb-5 text-xs font-bold uppercase tracking-[0.16em] text-[#292522]">
+              Explora nuestra tienda
+            </h4>
+
+            <div className="mb-5 h-px w-9 bg-[#B7A493]" />
+
+            <ul className="space-y-3 text-sm">
+
               <li>
-                <Link to="/" className="text-white/60 hover:text-white transition-colors">
+                <Link
+                  to="/"
+                  className="inline-flex items-center text-[#766C63] transition-colors duration-200 hover:text-[#702D40] focus-visible:outline-none focus-visible:text-[#702D40]"
+                >
                   Inicio
                 </Link>
               </li>
+
               <li>
-                <Link to="/about" className="text-white/60 hover:text-white transition-colors">
+                <Link
+                  to="/about"
+                  className="inline-flex items-center text-[#766C63] transition-colors duration-200 hover:text-[#702D40] focus-visible:outline-none focus-visible:text-[#702D40]"
+                >
                   Nosotros
                 </Link>
               </li>
+
               <li>
-                <Link to="/productos" className="text-white/60 hover:text-white transition-colors">
+                <Link
+                  to="/productos"
+                  className="inline-flex items-center text-[#766C63] transition-colors duration-200 hover:text-[#702D40] focus-visible:outline-none focus-visible:text-[#702D40]"
+                >
                   Productos
                 </Link>
               </li>
+
               <li>
-                <Link to="/contacto" className="text-white/60 hover:text-white transition-colors">
+                <Link
+                  to="/contacto"
+                  className="inline-flex items-center text-[#766C63] transition-colors duration-200 hover:text-[#702D40] focus-visible:outline-none focus-visible:text-[#702D40]"
+                >
                   Contacto
                 </Link>
               </li>
+
             </ul>
+
           </div>
-          
-          {/* Columna 3 - Contacto */}
+
+          {/* =====================================================
+              COLUMNA 3: CONTACTO
+          ====================================================== */}
           <div>
-            <h4 className="text-lg font-semibold mb-4 text-white">Contacto</h4>
-            <ul className="space-y-2 text-white/60 text-sm">
-              <li className="flex items-center gap-2">
-                <Mail className="w-4 h-4 text-purple-400" />
-                info@fashionstore.com
+
+            <h4 className="mb-5 text-xs font-bold uppercase tracking-[0.16em] text-[#292522]">
+              Información de contacto
+            </h4>
+
+            <div className="mb-5 h-px w-9 bg-[#B7A493]" />
+
+            <ul className="space-y-4 text-sm">
+
+              <li className="flex items-center gap-3">
+
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/60 text-[#702D40]">
+                  <Mail size={16} />
+                </div>
+
+                <span className="text-[#766C63]">
+                  info@fashionstore.com
+                </span>
+
               </li>
-              <li className="flex items-center gap-2">
-                <Phone className="w-4 h-4 text-purple-400" />
-                +51 999 999 999
+
+              <li className="flex items-center gap-3">
+
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/60 text-[#702D40]">
+                  <Phone size={16} />
+                </div>
+
+                <span className="text-[#766C63]">
+                  +51 999 999 999
+                </span>
+
               </li>
-              <li className="flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-purple-400" />
-                Av. Principal 123, Lima
+
+              <li className="flex items-center gap-3">
+
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/60 text-[#702D40]">
+                  <MapPin size={16} />
+                </div>
+
+                <span className="text-[#766C63]">
+                  Av. Principal 123, Chiclayo
+                </span>
+
               </li>
+
             </ul>
+
           </div>
+
         </div>
-        
-        {/* Bottom Bar */}
-        <div className="border-t border-white/10 mt-8 pt-4 text-center text-sm text-white/40">
-          <p>&copy; 2026 Fashion Store. Todos los derechos reservados.</p>
+
+        {/* =====================================================
+            BARRA INFERIOR
+        ====================================================== */}
+        <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-[#D8CFC4] pt-6 text-center sm:flex-row sm:text-left">
+
+          <p className="text-xs text-[#827970]">
+            © 2026 Fashion Store. Todos los derechos reservados.
+          </p>
+
+          <p className="text-[10px] font-medium uppercase tracking-[0.15em] text-[#9A9087]">
+            Moda · Estilo · Personalidad
+          </p>
+
         </div>
+
       </div>
+
     </footer>
   );
 };
