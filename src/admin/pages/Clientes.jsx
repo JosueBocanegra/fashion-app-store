@@ -2,6 +2,14 @@
 import { useEffect, useState } from "react";
 import { clientesService } from "../services/clientesService";
 import AdminPagination from "../components/AdminPagination";
+import {
+  existeDuplicado,
+  validarDireccion,
+  validarDni,
+  validarEmail,
+  validarNombrePersona,
+  validarTelefono,
+} from "../../utils/validaciones";
 import "../styles/modulos.css";
 
 const initialForm = {
@@ -27,6 +35,7 @@ const Clientes = () => {
   const [clienteAEliminar, setClienteAEliminar] = useState(null);
   const [eliminando, setEliminando] = useState(false);
   const [errorEliminar, setErrorEliminar] = useState("");
+  const [errorModal, setErrorModal] = useState("");
 
   // Paginación.
   const [paginaActual, setPaginaActual] = useState(1);
@@ -80,12 +89,14 @@ const Clientes = () => {
   };
 
   const cerrarModal = () => {
+    setErrorModal("");
     setModalOpen(false);
     setForm(initialForm);
     setEditando(null);
   };
 
   const handleChange = (e) => {
+    if (errorModal) setErrorModal("");
     setForm({
       ...form,
       [e.target.name]: e.target.value,
@@ -95,24 +106,47 @@ const Clientes = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (
-      !form.nombre.trim() ||
-      !form.apellido.trim() ||
-      !form.email.trim()
-    ) {
-      setError("Nombre, apellido y correo son obligatorios.");
+    const datos = {
+      nombre: form.nombre.trim(),
+      apellido: form.apellido.trim(),
+      email: form.email.trim().toLowerCase(),
+      telefono: form.telefono.trim(),
+      dni: form.dni.trim(),
+      direccion: form.direccion.trim(),
+    };
+
+    const mensaje =
+      validarNombrePersona(datos.nombre, "El nombre") ||
+      validarNombrePersona(datos.apellido, "El apellido") ||
+      validarEmail(datos.email) ||
+      validarTelefono(datos.telefono) ||
+      validarDni(datos.dni) ||
+      validarDireccion(datos.direccion);
+
+    if (mensaje) {
+      setErrorModal(mensaje);
+      return;
+    }
+
+    if (existeDuplicado(clientes, "email", datos.email, editando)) {
+      setErrorModal("Ya existe un cliente registrado con ese correo.");
+      return;
+    }
+
+    if (existeDuplicado(clientes, "dni", datos.dni, editando)) {
+      setErrorModal("Ya existe un cliente registrado con ese DNI.");
       return;
     }
 
     setGuardando(true);
-    setError("");
+    setErrorModal("");
 
     try {
       if (editando) {
-        await clientesService.actualizarCliente(editando, form);
+        await clientesService.actualizarCliente(editando, datos);
       } else {
         await clientesService.crearCliente({
-          ...form,
+          ...datos,
           fechaRegistro: new Date().toISOString(),
         });
       }
@@ -120,7 +154,7 @@ const Clientes = () => {
       await cargarClientes();
       cerrarModal();
     } catch (err) {
-      setError("No se pudo guardar el cliente. Intenta de nuevo.");
+      setErrorModal("No se pudo guardar el cliente. Intenta de nuevo.");
     } finally {
       setGuardando(false);
     }
@@ -149,6 +183,17 @@ const Clientes = () => {
     setErrorEliminar("");
 
     try {
+      const ventasCliente = await clientesService.contarVentasCliente(
+        clienteAEliminar.id
+      );
+
+      if (ventasCliente > 0) {
+        setErrorEliminar(
+          `No se puede eliminar: el cliente tiene ${ventasCliente} venta(s) registrada(s).`
+        );
+        return;
+      }
+
       await clientesService.eliminarCliente(clienteAEliminar.id);
 
       setClientes((prev) =>
@@ -595,6 +640,12 @@ const Clientes = () => {
                   />
                 </div>
               </div>
+
+              {errorModal && (
+                <div className="admin-alert admin-alert--error" role="alert">
+                  <span>{errorModal}</span>
+                </div>
+              )}
 
               <div className="admin-modal-actions">
                 <button

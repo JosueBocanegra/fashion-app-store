@@ -1,4 +1,5 @@
 
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
 
 import {
@@ -52,7 +53,14 @@ const Carrito = () => {
     cambiarCantidad,
     vaciarCarrito,
     totalCarrito,
+    sincronizarCarrito,
+    avisoCarrito,
+    limpiarAvisoCarrito,
   } = useCarrito();
+
+  useEffect(() => {
+    sincronizarCarrito();
+  }, [sincronizarCarrito]);
 
   // =====================================================
   // CANTIDAD TOTAL DE ARTÍCULOS
@@ -115,6 +123,22 @@ const Carrito = () => {
     <main className="min-h-[70vh] bg-[#F5F1EB] text-[#292522]">
 
       <div className="mx-auto w-full max-w-[1300px] px-4 py-10 sm:px-6 sm:py-14 lg:px-10">
+
+        {avisoCarrito && (
+          <div
+            role="status"
+            className="mb-6 flex items-start justify-between gap-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800"
+          >
+            <span>{avisoCarrito}</span>
+            <button
+              type="button"
+              onClick={limpiarAvisoCarrito}
+              className="shrink-0 font-semibold uppercase tracking-[0.08em] hover:underline"
+            >
+              Entendido
+            </button>
+          </div>
+        )}
 
         {/* =====================================================
             ENCABEZADO

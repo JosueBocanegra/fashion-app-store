@@ -30,11 +30,17 @@ const inventarioPrueba = [
     id: "1",
     nombre: "Casaca de cuero",
     stock: 10,
+    precio: 50,
+    oferta: true,
+    descuento: 20,
   },
   {
     id: "3",
     nombre: "Shorts casual",
     stock: 5,
+    precio: 20,
+    oferta: false,
+    descuento: 0,
   },
 ];
 
@@ -498,4 +504,30 @@ describe("Servicio de registro de ventas", () => {
       JSON.parse(fetch.mock.calls[3][1].body).stock
     ).toBe(10);
   });
+
+  it("cobra el precio del servidor aunque el carrito tenga otro precio", async () => {
+    fetch
+      .mockResolvedValueOnce(respuesta(inventarioPrueba))
+      .mockResolvedValueOnce(respuesta({ id: "1", stock: 9 }))
+      .mockResolvedValueOnce(respuesta({ id: "venta-2", total: 40 }));
+
+    await registrarVenta({
+      cliente: { id: "cliente-1" },
+      carrito: [
+        {
+          id: "1",
+          nombre: "Casaca de cuero",
+          cantidad: 1,
+          precio: 1,
+          precioFinal: 1,
+        },
+      ],
+    });
+
+    const cuerpo = JSON.parse(fetch.mock.calls[2][1].body);
+
+    expect(cuerpo.items[0].precioUnitario).toBe(40);
+    expect(cuerpo.total).toBe(40);
+  });
 });
+
